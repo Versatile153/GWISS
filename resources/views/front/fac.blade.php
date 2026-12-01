@@ -129,7 +129,6 @@
         }
     }
 </style>
-
 <!-- Carousel Start -->
 <div class="container-fluid p-0 mb-5">
     <div class="watermark">Hidden Treasures</div>
@@ -139,30 +138,36 @@
             <button type="button" data-bs-target="#headerCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
         </div>
         <div class="carousel-inner">
+            <!-- Slide 1 -->
             <div class="carousel-item active position-relative">
                 <img class="img-fluid w-100" src="https://i.imgur.com/8aCnV3n.jpeg" alt="Science Lab" onerror="this.src='https://via.placeholder.com/1200x500?text=Science+Lab'">
                 <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center" style="background: rgba(0, 0, 0, 0.75);">
                     <div class="container">
                         <div class="row justify-content-start mt-4 mt-sm-0">
-                            <div class="col-sm-10 col-lg-8">
+                            <div class="col-sm-10 col-lg-6 ms-lg-5" style="max-width: 550px;"> <!-- reduced width + left spacing -->
                                 <h5 class="text-primary text-uppercase mb-3">Hidden Treasures High School</h5>
                                 <h1 class="display-3 text-white">Our Facilities</h1>
-                                <p class="fs-5 text-white mb-4 pb-2">At Hidden Treasures High School, our state-of-the-art facilities provide an unparalleled environment for academic excellence, creativity, and physical development.</p>
+                                <p class="fs-5 text-white mb-4 pb-2">
+                                    At Hidden Treasures High School, our state-of-the-art facilities provide an unparalleled environment for academic excellence, creativity, and physical development.
+                                </p>
                                 <a href="{{ url('/hidden/admission') }}" class="btn btn-primary py-md-3 px-md-5 me-3">Enroll Now</a>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+            <!-- Slide 2 -->
             <div class="carousel-item position-relative">
                 <img class="img-fluid w-100" src="https://i.imgur.com/tgMouLR.jpeg" alt="Classroom" onerror="this.src='https://via.placeholder.com/1200x500?text=Classroom'">
                 <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center" style="background: rgba(0, 0, 0, 0.75);">
                     <div class="container">
                         <div class="row justify-content-start mt-4 mt-sm-0">
-                            <div class="col-sm-10 col-lg-8">
+                            <div class="col-sm-10 col-lg-6 ms-lg-5" style="max-width: 550px;"> <!-- reduced width + left spacing -->
                                 <h5 class="text-primary text-uppercase mb-3">Hidden Treasures High School</h5>
                                 <h1 class="display-3 text-white">Modern Learning Spaces</h1>
-                                <p class="fs-5 text-white mb-4 pb-2">Our advanced classrooms and labs are equipped with cutting-edge technology to foster innovation and hands-on learning.</p>
+                                <p class="fs-5 text-white mb-4 pb-2">
+                                    Our advanced classrooms and labs are equipped with cutting-edge technology to foster innovation and hands-on learning.
+                                </p>
                                 <a href="{{ url('/hidden/admission') }}" class="btn btn-primary py-md-3 px-md-5 me-3">Enroll Now</a>
                             </div>
                         </div>
@@ -170,6 +175,7 @@
                 </div>
             </div>
         </div>
+        <!-- Controls -->
         <button class="carousel-control-prev" type="button" data-bs-target="#headerCarousel" data-bs-slide="prev">
             <span class="carousel-control-prev-icon" aria-hidden="true"></span>
             <span class="visually-hidden">Previous</span>

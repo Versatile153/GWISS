@@ -3,57 +3,70 @@
 @section('title', 'News Page')
 
 @section('content')
-    <!-- Carousel Start -->
-    <div class="container-fluid p-0 mb-5">
-        <div class="watermark">Hidden Treasures</div>
-        <div id="headerCarousel" class="carousel slide" data-bs-ride="carousel">
-            <div class="carousel-indicators">
-                <button type="button" data-bs-target="#headerCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
-                <button type="button" data-bs-target="#headerCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
-            </div>
-            <div class="carousel-inner">
-                <div class="carousel-item active position-relative">
-                    <img class="img-fluid w-100" src="https://www.kenyanews.go.ke/wp-content/uploads/2023/01/school.png" alt="School Building" style="object-fit: cover; height: 100vh;" onerror="this.src='https://via.placeholder.com/1200x500?text=School+Building'">
-                    <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center" style="background: rgba(0, 0, 0, 0.75);">
-                        <div class="container">
-                            <div class="row justify-content-start mt-4 mt-sm-0">
-                                <div class="col-sm-10 col-lg-8">
-                                    <h5 class="text-primary text-uppercase mb-3">Hidden Treasures High School</h5>
-                                    <h1 class="display-3 text-white">Admission for 2025 Session Commences</h1>
-                                    <p class="fs-5 text-white mb-4 pb-2">We are delighted to announce that the admission process for the 2025 academic session at Hidden Treasures High School has officially begun. Our commitment to academic excellence, personal growth, and STEM innovation ensures students are prepared for future challenges.</p>
-                                    <a href="{{ url('/hidden/admission') }}" class="btn btn-primary py-md-3 px-md-5 me-3">Enroll Now</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="carousel-item position-relative">
-                    <img class="img-fluid w-100" src="https://media.premiumtimesng.com/wp-content/files/2017/10/Young-athletes-on-the-track.jpg" alt="School Event" style="object-fit: cover; height: 100vh;" onerror="this.src='https://via.placeholder.com/1200x500?text=School+Event'">
-                    <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center" style="background: rgba(0, 0, 0, 0.75);">
-                        <div class="container">
-                            <div class="row justify-content-start mt-4 mt-sm-0">
-                                <div class="col-sm-10 col-lg-8">
-                                    <h5 class="text-primary text-uppercase mb-3">Hidden Treasures High School</h5>
-                                    <h1 class="display-3 text-white">Annual STEM Exhibition 2025</h1>
-                                    <p class="fs-5 text-white mb-4 pb-2">Join us for our Annual STEM Exhibition on March 15, 2025, showcasing student innovations in science, technology, engineering, and mathematics. Experience hands-on projects and celebrate our commitment to STEM education.</p>
-                                    <a href="{{ url('/news') }}" class="btn btn-primary py-md-3 px-md-5 me-3">Learn More</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <button class="carousel-control-prev" type="button" data-bs-target="#headerCarousel" data-bs-slide="prev">
-                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                <span class="visually-hidden">Previous</span>
-            </button>
-            <button class="carousel-control-next" type="button" data-bs-target="#headerCarousel" data-bs-slide="next">
-                <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                <span class="visually-hidden">Next</span>
-            </button>
+ <!-- Carousel Start -->
+<div class="container-fluid p-0 mb-5">
+    <div class="watermark">Hidden Treasures</div>
+    <div id="headerCarousel" class="carousel slide" data-bs-ride="carousel">
+        <div class="carousel-indicators">
+            <button type="button" data-bs-target="#headerCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+            <button type="button" data-bs-target="#headerCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
         </div>
+        <div class="carousel-inner">
+            <!-- Slide 1 -->
+            <div class="carousel-item active position-relative">
+                <img class="img-fluid w-100" src="https://www.kenyanews.go.ke/wp-content/uploads/2023/01/school.png" 
+                     alt="School Building" style="object-fit: cover; height: 100vh;" 
+                     onerror="this.src='https://via.placeholder.com/1200x500?text=School+Building'">
+                <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center" 
+                     style="background: rgba(0, 0, 0, 0.75);">
+                    <div class="container">
+                        <div class="row justify-content-start mt-4 mt-sm-0">
+                            <div class="col-sm-10 col-lg-6 ms-lg-5" style="max-width: 550px;">
+                                <h5 class="text-primary text-uppercase mb-3">Hidden Treasures High School</h5>
+                                <h1 class="display-3 text-white">Admission for 2025 Session Commences</h1>
+                                <p class="fs-5 text-white mb-4 pb-2">
+                                    We are delighted to announce that the admission process for the 2025 academic session at Hidden Treasures High School has officially begun. Our commitment to academic excellence, personal growth, and STEM innovation ensures students are prepared for future challenges.
+                                </p>
+                                <a href="{{ url('/hidden/admission') }}" class="btn btn-primary py-md-3 px-md-5 me-3">Enroll Now</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Slide 2 -->
+            <div class="carousel-item position-relative">
+                <img class="img-fluid w-100" src="https://media.premiumtimesng.com/wp-content/files/2017/10/Young-athletes-on-the-track.jpg" 
+                     alt="School Event" style="object-fit: cover; height: 100vh;" 
+                     onerror="this.src='https://via.placeholder.com/1200x500?text=School+Event'">
+                <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center" 
+                     style="background: rgba(0, 0, 0, 0.75);">
+                    <div class="container">
+                        <div class="row justify-content-start mt-4 mt-sm-0">
+                            <div class="col-sm-10 col-lg-6 ms-lg-5" style="max-width: 550px;">
+                                <h5 class="text-primary text-uppercase mb-3">Hidden Treasures High School</h5>
+                                <h1 class="display-3 text-white">Annual STEM Exhibition 2025</h1>
+                                <p class="fs-5 text-white mb-4 pb-2">
+                                    Join us for our Annual STEM Exhibition on March 15, 2025, showcasing student innovations in science, technology, engineering, and mathematics. Experience hands-on projects and celebrate our commitment to STEM education.
+                                </p>
+                                <a href="{{ url('/news') }}" class="btn btn-primary py-md-3 px-md-5 me-3">Learn More</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Controls -->
+        <button class="carousel-control-prev" type="button" data-bs-target="#headerCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Previous</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#headerCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Next</span>
+        </button>
     </div>
-    <!-- Carousel End -->
+</div>
+<!-- Carousel End -->
 
     <!-- News Start -->
     <div class="container-fluid py-5">

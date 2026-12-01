@@ -17,3 +17,41 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+
+# Laravel
+/vendor/
+/node_modules/
+/public/build/
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+/bootstrap/cache/*
+
+# Environment
+.env
+.env.*
+
+# Logs
+*.log
+error_log
+
+# SSH keys
+versatile
+versatile.pub
+
+/vendor/
+/node_modules/
+/public/build/
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+/bootstrap/cache/*
+*.log
+error_log
+.env
+.env.*
+*.zip
+public/error_log
+.well-known/pki-validation/

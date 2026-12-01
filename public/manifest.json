@@ -1,0 +1,24 @@
+{
+  "name": "GWISS Portal",
+  "short_name": "GWISS",
+  "description": "God's Wisdom International Secondary School Portal",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0a1f44",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/images/hVYde0j (2).png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/images/hVYde0j (1).png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ]
+}

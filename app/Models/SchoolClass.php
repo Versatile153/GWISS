@@ -1,34 +1,62 @@
 <?php
 
-
-
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Subject;
 use Illuminate\Database\Eloquent\Model;
 
 class SchoolClass extends Model
 {
-    use HasFactory;
+    protected $table = 'school_classes';
 
-    protected $table = 'classes';
+    protected $fillable = ['name', 'level'];
 
-    protected $fillable = [
-        'name',
-    ];
+    /**
+     * Staff (teachers) assigned to this class.
+     * Pivot: staff_classes (school_class_id -> user_id).
+     */
+    public function staff()
+    {
+        return $this->belongsToMany(
+            User::class,
+            'staff_classes',
+            'school_class_id',
+            'user_id'
+        )->withPivot('subject')
+         ->withTimestamps();
+    }
+    
+    public function timetables()
+{
+    return $this->hasMany(Timetable::class);
+}
+
+    /**
+     * Students enrolled in this class.
+     * Pivot: class_student (school_class_id -> user_id).
+     */
+    public function students()
+    {
+        return $this->belongsToMany(
+            User::class,
+            'class_student',
+            'school_class_id',
+            'user_id'
+        )->withTimestamps();
+    }
+
+    public function attendances()
+    {
+        return $this->hasMany(Attendance::class);
+    }
 
     public function subjects()
     {
-        return $this->hasMany(Subject::class, 'class_id');
-    }
-
-    public function results()
-    {
-        return $this->hasMany(Result::class, 'class_id');
-    }
-
-    public function resultUploads()
-    {
-        return $this->hasMany(ResultUpload::class, 'class_id');
+        return $this->belongsToMany(
+            Subject::class,
+            'class_subject',
+            'school_class_id',
+            'subject_id'
+        )->withTimestamps();
     }
 }

@@ -1,44 +1,19 @@
 <?php
-
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Assignment extends Model
 {
-    use HasFactory;
+    protected $fillable = ['staff_id', 'school_class_id', 'title', 'description', 'due_date', 'total_marks'];
 
-    protected $table = 'assignments';
-
-    protected $fillable = [
-        'classroom_id',
-        'title',
-        'description',
-        'due_date',
-        'status',
-        'file_path',
-        'teacher_name',
-        'teacher_id',
-        'external_link',
-    ];
-
-    protected $casts = [
-        'due_date' => 'datetime',
-    ];
-
-    public function classroom()
+    public function staff()
     {
-        return $this->belongsTo(Classroom::class);
+        return $this->belongsTo(User::class, 'staff_id');
     }
 
-    public function students()
+    public function schoolClass()
     {
-        return $this->belongsToMany(Student::class, 'assignment_student');
-    }
-
-    public function teacher()
-    {
-        return $this->belongsTo(Teacher::class);
+        return $this->belongsTo(SchoolClass::class);
     }
 }

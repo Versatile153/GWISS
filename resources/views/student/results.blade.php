@@ -1,151 +1,111 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>View Results - Hidden Treasures High School</title>
-    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" integrity="sha512-z3gLpd7yknf1YoNbCzqRKc4qyor8gaKU1qmn+CShxbuBusANI9QpRohGBreCFkKxLhei6S9CQXFEbbKuqLg0DA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <style>
-        .table-auto th, .table-auto td { border: 1px solid #e2e8f0; padding: 0.75rem; }
-        .table-auto tr:nth-child(even) { background-color: #f8fafc; }
-        .table-auto tr:hover { background-color: #edf2f7; }
-        .success { background-color: #d1fae5; border-color: #10b981; color: #065f46; }
-        .warning { background-color: #fef3c7; border-color: #f59e0b; color: #92400e; }
-        @media (max-width: 640px) {
-            .table-auto th, .table-auto td { font-size: 0.875rem; padding: 0.5rem; }
-            .table-auto thead { display: none; }
-            .table-auto tr { display: block; margin-bottom: 1rem; border-bottom: 2px solid #e2e8f0; }
-            .table-auto td { display: flex; justify-content: space-between; border: none; }
-            .table-auto td::before { content: attr(data-label); font-weight: bold; }
-        }
-    </style>
-</head>
-<body class="bg-gray-50 font-sans">
-    <div class="container mx-auto p-6 max-w-6xl">
-        <!-- Header with Back Button -->
-        <div class="flex items-center justify-between mb-6">
-            <div class="flex items-center space-x-3">
-                <a href="{{ route('student.dashboard') }}" class="text-indigo-600 hover:text-indigo-800" aria-label="Go back to dashboard">
-                    <i class="fas fa-arrow-left text-2xl"></i>
-                </a>
-                <h2 class="text-3xl font-bold text-gray-800">Your Results, {{ $student->name }}</h2>
-            </div>
+@extends('layouts.student')
+
+@section('title', 'My Results')
+@section('page_title', 'My Results')
+@section('page_sub', 'View your academic performance across terms')
+
+@section('content')
+<div class="card" style="margin-bottom: 20px;">
+    <div class="card-h"><h2>Termly Report Sheets</h2></div>
+
+    @if($sheets->isEmpty())
+        <div class="card-b" style="text-align: center; color: var(--muted); padding: 48px 24px;">
+            <svg class="i" style="width: 44px; height: 44px; opacity: .4; margin-bottom: 14px;"><use href="#i-award"/></svg>
+            <p style="margin: 0 0 4px; font-weight: 600; color: var(--ink);">No report cards yet</p>
+            <p style="margin: 0; font-size: .85rem;">Official report cards haven't been published for you yet. Check back after your teachers submit scores.</p>
         </div>
-
-        <!-- Success Message -->
-        @if (session('success'))
-            <div class="success border-l-4 p-4 mb-6 rounded-r-lg shadow-sm">
-                <i class="fas fa-check-circle mr-2"></i> {{ session('success') }}
-            </div>
-        @endif
-        @if (session('error'))
-            <div class="warning border-l-4 p-4 mb-6 rounded-r-lg shadow-sm">
-                <i class="fas fa-exclamation-triangle mr-2"></i> {{ session('error') }}
-            </div>
-        @endif
-
-        <!-- Student Details -->
-        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
-            <h4 class="text-lg font-semibold text-gray-800 mb-4">Student Details</h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <span class="text-gray-600 font-medium">Name:</span> {{ $student->name }}
-                </div>
-                <div>
-                    <span class="text-gray-600 font-medium">Student ID:</span> {{ $student->registration_number ?? $student->id }}
-                </div>
-                <div>
-                    <span class="text-gray-600 font-medium">Classroom:</span> {{ $student->classroom ? $student->classroom->name : 'N/A' }}
-                </div>
-                <div>
-                    <span class="text-gray-600 font-medium">Current Term:</span> {{ $terms->where('is_active', true)->first()->name ?? 'N/A' }}
-                </div>
-            </div>
-        </div>
-
-        <!-- Unofficial Result Notice -->
-        <div class="warning border-l-4 p-4 mb-6 rounded-r-lg shadow-sm">
-            <i class="fas fa-exclamation-triangle mr-2"></i>
-            <strong>Important Notice:</strong> The result downloaded from this section is <strong>unofficial</strong>. Please visit Hidden Treasures High School to obtain the official result template.
-        </div>
-
-        <!-- Filters -->
-        <form method="GET" action="{{ route('student.results') }}" class="mb-8">
-            <div class="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-4">
-                <div class="flex items-center space-x-2">
-                    <label for="term_id" class="text-gray-700 font-medium">Select Term</label>
-                    <select name="term_id" id="term_id" class="border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 p-2" onchange="this.form.submit()">
-                        <option value="">All Terms</option>
-                        @foreach($terms as $term)
-                            <option value="{{ $term->id }}" {{ $selectedTerm == $term->id ? 'selected' : '' }}>{{ $term->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="flex items-center space-x-2">
-                    <label for="class_id" class="text-gray-700 font-medium">Select Class</label>
-                    <select name="class_id" id="class_id" class="border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 p-2" onchange="this.form.submit()">
-                        <option value="">All Classes</option>
-                        @foreach($classrooms as $classroom)
-                            <option value="{{ $classroom->id }}" {{ $selectedClass == $classroom->id ? 'selected' : '' }}>{{ $classroom->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
-        </form>
-
-        <!-- Results Table -->
-        @if($results->isEmpty())
-            <p class="text-gray-600 text-center text-lg">No results found for the selected term or class.</p>
-        @else
-            <div class="bg-white p-6 rounded-lg shadow-lg overflow-x-auto">
-                <table class="table-auto w-full">
-                    <thead>
-                        <tr class="bg-indigo-100 text-indigo-900">
-                            <th class="px-4 py-2">Subject</th>
-                            <th class="px-4 py-2">Kick-Off Test</th>
-                            <th class="px-4 py-2">Weekly Exercise</th>
-                            <th class="px-4 py-2">Take-Home</th>
-                            <th class="px-4 py-2">Project</th>
-                            <th class="px-4 py-2">Mid-Term</th>
-                            <th class="px-4 py-2">Exam</th>
-                            <th class="px-4 py-2">Total Score</th>
-                            <th class="px-4 py-2">Grade</th>
-                            <th class="px-4 py-2">Position</th>
-                            <th class="px-4 py-2">Highest Score</th>
-                            <th class="px-4 py-2">Lowest Score</th>
-                            <th class="px-4 py-2">Average</th>
-                            <th class="px-4 py-2">Remark</th>
+    @else
+        <div class="table-wrap">
+            <table class="data-table" style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: var(--bg-tint); border-bottom: 1px solid var(--line);">
+                        <th style="padding: 14px 20px; text-align: left;">Term</th>
+                        <th style="padding: 14px 20px; text-align: left;">Session</th>
+                        <th style="padding: 14px 20px; text-align: left;">Total Marks</th>
+                        <th style="padding: 14px 20px; text-align: left;">Average</th>
+                        <th style="padding: 14px 20px; text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($sheets as $sheet)
+                        @php
+                            $avg = (float) $sheet->avg_score;
+                            $pillClass = $avg >= 75 ? 'excellent' : ($avg >= 50 ? 'good' : 'needs-work');
+                        @endphp
+                        <tr style="border-bottom: 1px solid var(--line); transition: background .15s;"
+                            onmouseover="this.style.background='var(--bg-tint)'"
+                            onmouseout="this.style.background='transparent'">
+                            <td style="padding: 16px 20px; font-weight: 600;">{{ $sheet->term }}</td>
+                            <td style="padding: 16px 20px; color: var(--muted);">{{ $sheet->session }}</td>
+                            <td style="padding: 16px 20px;">
+                                {{ number_format($sheet->total_marks, 2) }}
+                                <span style="color: var(--muted); font-size: .8rem;">/ {{ number_format($sheet->total_obtainable, 2) }}</span>
+                            </td>
+                            <td style="padding: 16px 20px;">
+                                <span class="score-pill score-pill-{{ $pillClass }}">
+                                    {{ number_format($avg, 2) }}%
+                                </span>
+                            </td>
+                            <td style="padding: 16px 20px; text-align: right;">
+                                {{-- ✅ Pointing to the public scratch card result checker --}}
+                                <a href="{{ route('results.check.form') }}"
+                                   class="btn btn-royal"
+                                   style="padding: 8px 14px; font-size: .8rem; min-height: 34px; display: inline-flex; align-items: center; gap: 6px;">
+                                    <svg class="i" style="width: 14px; height: 14px;"><use href="#i-print"/></svg>
+                                    Print (Requires PIN)
+                                </a>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($results as $result)
-                            <tr>
-                                <td data-label="Subject">{{ $result->subject ? $result->subject->name : 'N/A' }}</td>
-                                <td data-label="Kick-Off Test">{{ $result->kick_off_test ?? '-' }}</td>
-                                <td data-label="Weekly Exercise">{{ $result->weekly_exercise ?? '-' }}</td>
-                                <td data-label="Take-Home">{{ $result->take_home_assignment ?? '-' }}</td>
-                                <td data-label="Project">{{ $result->project ?? '-' }}</td>
-                                <td data-label="Mid-Term">{{ $result->mid_term_test ?? '-' }}</td>
-                                <td data-label="Exam">{{ $result->exam ?? '-' }}</td>
-                                <td data-label="Total Score">{{ $result->total_score ?? '-' }}</td>
-                                <td data-label="Grade">{{ $result->grade ?? '-' }}</td>
-                                <td data-label="Position">{{ $result->position ?? '-' }}</td>
-                                <td data-label="Highest Score">{{ $result->highest_score ?? '-' }}</td>
-                                <td data-label="Lowest Score">{{ $result->lowest_score ?? '-' }}</td>
-                                <td data-label="Average">{{ $result->average ?? '-' }}</td>
-                                <td data-label="Remark">{{ $result->remark ?? '-' }}</td>
-                            </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+</div>
+
+@if($rawScores->isNotEmpty())
+    <div class="card">
+        <div class="card-h"><h2>Subject Breakdown (Live Scores)</h2></div>
+        <div class="card-b">
+            @foreach($rawScores as $term => $scores)
+                <div style="margin-bottom: 20px;">
+                    <h3 style="font-size: .95rem; margin: 0 0 10px; color: var(--brand-navy); font-weight: 600; text-transform: uppercase; letter-spacing: .04em;">
+                        {{ $term }}
+                        <span style="font-size: .75rem; font-weight: 400; color: var(--muted); text-transform: none; letter-spacing: 0;">&middot; {{ $scores->count() }} {{ Str::plural('subject', $scores->count()) }}</span>
+                    </h3>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;">
+                        @foreach($scores as $score)
+                            <div style="background: var(--bg-tint); padding: 14px; border-radius: 10px; border: 1px solid var(--line);">
+                                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
+                                    <b style="font-size: .85rem; color: var(--ink); line-height: 1.3;">{{ $score->subject }}</b>
+                                    <span style="font-size: .95rem; font-weight: 700; color: var(--brand-royal);">
+                                        {{ rtrim(rtrim(number_format((float) $score->total, 2), '0'), '.') }}
+                                    </span>
+                                </div>
+                                <div style="margin-top: 8px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden;">
+                                    <div style="height: 100%; width: {{ max(0, min(100, (float) $score->total)) }}%; background: var(--brand-royal); border-radius: 2px;"></div>
+                                </div>
+                            </div>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
-            <div class="mt-6 text-center">
-                <a href="{{ route('student.results.pdf', ['term_id' => $selectedTerm, 'class_id' => $selectedClass]) }}" class="inline-flex items-center bg-indigo-600 text-white px-6 py-3 rounded-md hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2" aria-label="Download unofficial result PDF">
-                    <i class="fas fa-download mr-2"></i> Download PDF
-                </a>
-            </div>
-        @endif
+                    </div>
+                </div>
+            @endforeach
+        </div>
     </div>
-</body>
-</html>
+@endif
+
+<style>
+    .score-pill {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: .78rem;
+        font-weight: 700;
+        letter-spacing: .02em;
+    }
+    .score-pill-excellent  { background: #e6f6ec; color: #1b7a3d; }
+    .score-pill-good       { background: #fff5e0; color: #a66a00; }
+    .score-pill-needs-work { background: #fde8e8; color: #b42318; }
+</style>
+@endsection

@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Staff Portal Login - Hidden Treasures</title>
     <script src="https://cdn.tailwindcss.com"></script>
+      <!-- Form -->
+       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;600;700&display=swap" rel="stylesheet">
     <style>
         @keyframes slideIn {
@@ -114,57 +115,117 @@
             </script>
         @endif
 
-        <!-- Form -->
-        <form id="loginForm" action="{{ route('teacher.login') }}" method="POST" class="space-y-6">
-            @csrf
+      
 
-            @if ($errors->any())
-                <div class="bg-red-100 text-red-700 p-4 rounded-lg text-sm animate-fade-in">
-                    <ul class="mb-0 list-none">
-                        @foreach ($errors->all() as $error)
-                            <li class="flex items-center">
-                                <i class="fas fa-exclamation-circle mr-2"></i> {{ $error }}
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
+<form id="loginForm" action="{{ route('teacher.login') }}" method="POST" class="space-y-6">
+    @csrf
 
-            <div>
-                <label for="teacher_name" class="block text-sm font-medium text-gray-700 mb-1">Your Name (Optional)</label>
-                <input type="text" class="w-full px-4 py-3 rounded-lg border border-gray-300 text-sm input-focus"
-                       id="teacher_name" name="teacher_name" placeholder="Enter your full name" value="{{ old('teacher_name') }}">
-            </div>
+    @if ($errors->any())
+        <div class="bg-red-100 text-red-700 p-4 rounded-lg text-sm animate-fade-in">
+            <ul class="mb-0 list-none">
+                @foreach ($errors->all() as $error)
+                    <li class="flex items-center">
+                        <i class="fas fa-exclamation-circle mr-2"></i> {{ $error }}
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
-            <div>
-                <label for="username" class="block text-sm font-medium text-gray-700 mb-1">Username</label>
-                <input type="text" class="w-full px-4 py-3 rounded-lg border border-gray-300 text-sm input-focus @error('username') border-red-500 @enderror"
-                       id="username" name="username" placeholder="Username" required value="{{ old('username') }}" aria-describedby="username-error">
-                @error('username')
-                    <p class="text-red-500 text-xs mt-1 animate-fade-in" id="username-error">{{ $message }}</p>
-                @enderror
-            </div>
+    <div>
+        <label for="teacher_name" class="block text-sm font-medium text-gray-700 mb-1">
+            Your Name (Optional)
+        </label>
+        <input type="text"
+            class="w-full px-4 py-3 rounded-lg border border-gray-300 text-sm input-focus"
+            id="teacher_name"
+            name="teacher_name"
+            placeholder="Enter your full name"
+            value="{{ old('teacher_name') }}">
+    </div>
 
-            <div>
-                <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                <input type="password" class="w-full px-4 py-3 rounded-lg border border-gray-300 text-sm input-focus @error('password') border-red-500 @enderror"
-                       id="password" name="password" placeholder="Password" required aria-describedby="password-error">
-                @error('password')
-                    <p class="text-red-500 text-xs mt-1 animate-fade-in" id="password-error">{{ $message }}</p>
-                @enderror
-            </div>
+    <div>
+        <label for="username" class="block text-sm font-medium text-gray-700 mb-1">
+            Username
+        </label>
+        <input type="text"
+            class="w-full px-4 py-3 rounded-lg border border-gray-300 text-sm input-focus @error('username') border-red-500 @enderror"
+            id="username"
+            name="username"
+            placeholder="Username"
+            required
+            value="{{ old('username') }}"
+            aria-describedby="username-error">
 
-            <input type="hidden" name="school" value="hiddentreasures">
-
-            <button type="submit" class="w-full bg-gradient-to-r from-blue-500 to-cyan-400 text-white font-semibold py-3 px-6 rounded-lg hover:-translate-y-1 hover:shadow-lg transition-all ripple flex items-center justify-center space-x-2">
-                <span>Login</span>
-                <i class="fas fa-spinner fa-spin hidden" id="login-spinner"></i>
-            </button>
-
-            <p class="text-center text-sm text-gray-600 mt-4">
-                Need help? Contact <a href="mailto:support@hiddentreasures.edu" class="text-blue-600 hover:text-cyan-400 transition-colors">support@hiddentreasures.edu</a>
+        @error('username')
+            <p class="text-red-500 text-xs mt-1 animate-fade-in" id="username-error">
+                {{ $message }}
             </p>
-        </form>
+        @enderror
+    </div>
+
+    <div>
+<label for="password" class="block text-sm font-medium text-gray-700 mb-1">
+Password
+</label>
+
+<div class="relative">
+<input type="password"
+class="w-full px-4 py-3 pr-12 rounded-lg border border-gray-300 text-sm input-focus @error('password') border-red-500 @enderror"
+id="password"
+name="password"
+placeholder="Password"
+required>
+
+<button type="button"
+onclick="togglePassword()"
+class="absolute right-4 top-3 text-gray-500 hover:text-gray-700">
+
+<i class="fa-solid fa-eye" id="toggleIcon"></i>
+
+</button>
+</div>
+
+@error('password')
+<p class="text-red-500 text-xs mt-1 animate-fade-in">
+{{ $message }}
+</p>
+@enderror
+</div>
+    <input type="hidden" name="school" value="hiddentreasures">
+
+    <button type="submit"
+        class="w-full bg-gradient-to-r from-blue-500 to-cyan-400 text-white font-semibold py-3 px-6 rounded-lg hover:-translate-y-1 hover:shadow-lg transition-all ripple flex items-center justify-center space-x-2">
+        <span>Login</span>
+        <i class="fas fa-spinner fa-spin hidden" id="login-spinner"></i>
+    </button>
+
+    <p class="text-center text-sm text-gray-600 mt-4">
+        Need help? Contact
+        <a href="mailto:support@hiddentreasures.edu"
+            class="text-blue-600 hover:text-cyan-400 transition-colors">
+            support@hiddentreasures.edu
+        </a>
+    </p>
+</form>
+
+
+<script>
+function togglePassword() {
+    const password = document.getElementById("password");
+    const icon = document.getElementById("toggleIcon");
+
+    if (password.type === "password") {
+        password.type = "text";
+        icon.classList.remove("fa-eye");
+        icon.classList.add("fa-eye-slash");
+    } else {
+        password.type = "password";
+        icon.classList.remove("fa-eye-slash");
+        icon.classList.add("fa-eye");
+    }
+}
+</script>
     </div>
 
     <!-- Floating Action Button -->

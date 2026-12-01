@@ -169,7 +169,6 @@
         }
     }
 </style>
-
 <!-- Carousel Start -->
 <div class="container-fluid p-0 mb-5 boarding-header">
     <div class="watermark">Hidden Treasures</div>
@@ -185,10 +184,12 @@
                 <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center" style="background: rgba(0, 0, 0, 0.85);">
                     <div class="container">
                         <div class="row justify-content-start mt-4 mt-sm-0">
-                            <div class="col-sm-10 col-lg-8">
+                            <div class="col-sm-10 col-lg-6 ms-lg-5" style="max-width: 550px;"> <!-- reduced width + left spacing -->
                                 <h5 class="text-primary text-uppercase mb-3" style="font-family: 'Georgia', serif;">Hidden Treasures High School</h5>
                                 <h1 class="display-3 text-white" style="font-family: 'Georgia', serif;">Boarding Life</h1>
-                                <p class="fs-5 text-white mb-4 pb-2">Discover a vibrant community in Okwojo Ngwo, where students grow through discipline, camaraderie, and enriching experiences.</p>
+                                <p class="fs-5 text-white mb-4 pb-2">
+                                    Discover a vibrant community in Okwojo Ngwo, where students grow through discipline, camaraderie, and enriching experiences.
+                                </p>
                                 <a href="/hidden/about" class="btn btn-primary py-md-3 px-md-5 me-3">Learn More</a>
                                 <a href="/hidden/admission" class="btn btn-light py-md-3 px-md-5">Apply Now</a>
                             </div>
@@ -202,10 +203,12 @@
                 <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center" style="background: rgba(0, 0, 0, 0.85);">
                     <div class="container">
                         <div class="row justify-content-start mt-4 mt-sm-0">
-                            <div class="col-sm-10 col-lg-8">
+                            <div class="col-sm-10 col-lg-6 ms-lg-5" style="max-width: 550px;"> <!-- reduced width + left spacing -->
                                 <h5 class="text-primary text-uppercase mb-3" style="font-family: 'Georgia', serif;">Hidden Treasures High School</h5>
                                 <h1 class="display-3 text-white" style="font-family: 'Georgia', serif;">Student Life</h1>
-                                <p class="fs-5 text-white mb-4 pb-2">Engage in a dynamic blend of academics, sports, and cultural activities in Enugu State, fostering holistic growth.</p>
+                                <p class="fs-5 text-white mb-4 pb-2">
+                                    Engage in a dynamic blend of academics, sports, and cultural activities in Enugu State, fostering holistic growth.
+                                </p>
                                 <a href="/hidden/about" class="btn btn-primary py-md-3 px-md-5 me-3">Learn More</a>
                                 <a href="/hidden/admission" class="btn btn-light py-md-3 px-md-5">Apply Now</a>
                             </div>

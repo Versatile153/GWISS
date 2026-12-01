@@ -1,1160 +1,408 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Student Dashboard - Hidden Treasures High School</title>
-    <meta name="title" content="Hidden Treasures High School, Okwojo Ngwo">
-    <meta name="description" content="Nurturing students in Okwojo Ngwo through intellectual, physical, and moral growth with a strong STEM foundation and hands-on innovation.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://hiddentreasureshighschool.com.ng/">
-    <meta property="og:title" content="Hidden Treasures High School, Okwojo Ngwo">
-    <meta property="og:description" content="Founded in 2006, we provide peace of mind to parents by fostering intellectual, physical, and moral development in students. Our STEM focus and robotics lab support hands-on, tech-driven learning.">
-    <meta property="og:image" content="https://i.imgur.com/sdFqLkN.jpeg">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:url" content="https://hiddentreasureshighschool.com.ng/">
-    <meta name="twitter:title" content="Hidden Treasures High School, Okwojo Ngwo">
-    <meta name="twitter:description" content="Exceptional STEM education with state-of-the-art facilities and a focus on well-rounded student growth in Okwojo Ngwo.">
-    <meta name="twitter:image" content="https://i.imgur.com/sdFqLkN.jpeg">
-    <link href="https://i.imgur.com/sdFqLkN.jpeg" rel="icon">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        :root {
-            --light: #ffffff;
-            --grey: #f5f6fa;
-            --dark-grey: #6b7280;
-            --gray-100: #e5e7eb;
-            --gray-200: #d1d5db;
-            --gray-300: #4b5563;
-            --gray-400: #1f2937;
-            --blue-100: #60a5fa;
-            --blue-200: #3b82f6;
-            --blue-300: #2563eb;
-            --blue-400: #1d4ed8;
-            --red-100: #f87171;
-            --red-200: #ef4444;
-            --green-100: #6ee7b7;
-            --green-200: #10b981;
-            --yellow-100: #facc15;
-            --primary-brown: #BD5B1F;
-            --font-family: "Inter", sans-serif;
-            --border-radius-sm: 8px;
-            --border-radius-md: 12px;
-            --border-radius-lg: 16px;
-            --transition: 0.2s ease;
-            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-            --box-shadow-hover: 0 6px 12px rgba(0, 0, 0, 0.1);
-        }
-        body.dark {
-            --light: #1f2937;
-            --grey: #111827;
-            --dark-grey: #9ca3af;
-            --gray-100: #374151;
-            --gray-200: #4b5563;
-            --gray-300: #d1d5db;
-            --gray-400: #f3f4f6;
-            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
-            --box-shadow-hover: 0 6px 12px rgba(0, 0, 0, 0.3);
-        }
-        body {
-            font-family: var(--font-family);
-            background: var(--grey);
-            color: var(--gray-400);
-            line-height: 1.5;
-            font-size: 16px;
-        }
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 15px;
-        }
-        .main-container {
-            display: flex;
-            min-height: 100vh;
-        }
-        .card {
-            background: var(--light);
-            border-radius: var(--border-radius-md);
-            padding: 16px;
-            box-shadow: var(--box-shadow);
-            transition: var(--transition);
-        }
-        .card:hover {
-            box-shadow: var(--box-shadow-hover);
-            transform: translateY(-3px);
-        }
-        .sidebar {
-            width: 240px;
-            background: var(--light);
-            border-right: 1px solid var(--gray-100);
-            padding: 15px 0;
-            position: fixed;
-            height: 100%;
-            overflow-y: auto;
-            transition: var(--transition);
-            z-index: 100;
-            left: -240px;
-        }
-        .sidebar.hide {
-            left: -240px;
-        }
-        .sidebar.show {
-            left: 0;
-        }
-        .sidebar::-webkit-scrollbar {
-            width: 6px;
-        }
-        .sidebar::-webkit-scrollbar-thumb {
-            background: var(--gray-200);
-            border-radius: var(--border-radius-sm);
-        }
-        .sidebar-header-container {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px 15px;
-            border-bottom: 1px solid var(--gray-100);
-        }
-        .logo-container {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 18px;
-            font-weight: 600;
-            color: var(--gray-400);
-            text-decoration: none;
-        }
-        .logo-text {
-            font-size: 18px;
-            font-weight: 700;
-        }
-        .sidebar.show .logo-text {
-            display: inline;
-        }
-        .close-btn {
-            display: block;
-            background: none;
-            border: none;
-            font-size: 18px;
-            color: var(--gray-400);
-            cursor: pointer;
-        }
-        .side-menu {
-            padding: 15px;
-        }
-        .side-menu li {
-            margin-bottom: 8px;
-            border-radius: var(--border-radius-sm);
-            list-style: none;
-        }
-        .side-menu li a {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 12px;
-            color: var(--gray-400);
-            font-size: 14px;
-            font-weight: 500;
-            text-decoration: none;
-            border-radius: var(--border-radius-sm);
-            transition: var(--transition);
-            list-style: none;
-        }
-        .sidebar.show .side-menu li a {
-            justify-content: flex-start;
-        }
-        .sidebar-text {
-            display: inline;
-        }
-        .sidebar.show .sidebar-text {
-            display: inline;
-        }
-        .side-menu li.active a, .side-menu li a:hover {
-            background: var(--blue-200);
-            color: var(--light);
-        }
-        .side-menu.bottom li a.logout {
-            color: var(--red-200);
-        }
-        .side-menu li a i {
-            font-size: 16px;
-        }
-        .content {
-            margin-left: 0;
-            width: 100%;
-            transition: var(--transition);
-        }
-        .sidebar.show ~ .content {
-            margin-left: 240px;
-            width: calc(100% - 240px);
-        }
-        .content nav {
-            background: var(--light);
-            padding: 12px 15px;
-            box-shadow: var(--box-shadow);
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .toggle-btn {
-            background: none;
-            border: none;
-            font-size: 18px;
-            color: var(--gray-400);
-            cursor: pointer;
-            transition: var(--transition);
-        }
-        .toggle-btn:hover {
-            color: var(--blue-200);
-        }
-        .nav-left {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .nav-links {
-            display: flex;
-            gap: 12px;
-        }
-        .nav-links li {
-            list-style: none;
-        }
-        .nav-links a {
-            color: var(--gray-400);
-            font-size: 14px;
-            font-weight: 500;
-            text-decoration: none;
-            transition: var(--transition);
-        }
-        .nav-links a:hover {
-            color: var(--blue-200);
-        }
-        .nav-right {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .nav-search-btn {
-            background: none;
-            border: none;
-            font-size: 16px;
-            color: var(--gray-400);
-            cursor: pointer;
-        }
-        .nav-search-btn:hover {
-            color: var(--blue-200);
-        }
-        .form-main {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.5);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            z-index: 120;
-            backdrop-filter: blur(4px);
-        }
-        .form-main.show-form {
-            display: flex;
-        }
-        .form-input-container {
-            background: var(--light);
-            max-width: 450px;
-            width: 90%;
-            border-radius: var(--border-radius-md);
-            box-shadow: var(--box-shadow);
-        }
-        .input-main {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 12px;
-            border-bottom: 1px solid var(--gray-100);
-        }
-        .form-input-container input {
-            flex: 1;
-            padding: 8px;
-            border: 1px solid var(--gray-200);
-            border-radius: var(--border-radius-sm);
-            font-size: 14px;
-            color: var(--gray-400);
-        }
-        .modal-close-btn {
-            background: var(--blue-200);
-            color: var(--light);
-            border: none;
-            padding: 6px 10px;
-            border-radius: var(--border-radius-sm);
-            cursor: pointer;
-        }
-        .modal-links-section {
-            padding: 12px;
-            max-height: 250px;
-            overflow-y: auto;
-        }
-        .modal-links-section::-webkit-scrollbar {
-            width: 5px;
-        }
-        .modal-links-section::-webkit-scrollbar-thumb {
-            background: var(--gray-200);
-            border-radius: var(--border-radius-sm);
-        }
-        .modal-header {
-            font-size: 15px;
-            font-weight: 600;
-            padding: 8px 0;
-            color: var(--gray-400);
-        }
-        .modal-links li {
-            padding: 6px;
-            font-size: 13px;
-            list-style: none;
-        }
-        .modal-links a {
-            color: var(--gray-400);
-            text-decoration: none;
-            display: block;
-            padding: 6px;
-            border-radius: var(--border-radius-sm);
-        }
-        .modal-links a:hover {
-            background: var(--blue-100);
-            color: var(--light);
-        }
-        .notification {
-            position: relative;
-        }
-        .notification i {
-            font-size: 16px;
-            color: var(--blue-200);
-        }
-        .notification .num {
-            position: absolute;
-            top: -6px;
-            right: -6px;
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: var(--red-200);
-            color: var(--light);
-            font-size: 9px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .profile img {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            object-fit: cover;
-        }
-        .dark-mode {
-            width: 36px;
-            height: 18px;
-            background: var(--gray-200);
-            border-radius: 18px;
-            cursor: pointer;
-            position: relative;
-        }
-        .dark-mode::before {
-            content: "";
-            position: absolute;
-            top: 2px;
-            left: 2px;
-            width: 14px;
-            height: 14px;
-            background: var(--blue-200);
-            border-radius: 50%;
-            transition: var(--transition);
-        }
-        #dark-mode:checked + .dark-mode::before {
-            left: calc(100% - 16px);
-        }
-        .info-cards-container {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 12px;
-            margin: 15px 0;
-        }
-        .info-cards-container .card {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 12px;
-        }
-        .info-cards-container .card i {
-            width: 40px;
-            height: 40px;
-            border-radius: var(--border-radius-sm);
-            background: var(--blue-100);
-            color: var(--light);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-        }
-        body.dark .info-cards-container .card i {
-            background: var(--blue-300);
-        }
-        .info-number {
-            font-size: 16px;
-            font-weight: 600;
-            color: var(--gray-400);
-        }
-        .info-type {
-            font-size: 12px;
-            color: var(--dark-grey);
-        }
-        .content-container {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 12px;
-            margin-top: 15px;
-        }
-        .order, .order-half {
-            border-radius: var(--border-radius-md);
-            box-shadow: var(--box-shadow);
-            padding: 16px;
-            background: var(--light);
-            transition: var(--transition);
-        }
-        .order:hover, .order-half:hover {
-            box-shadow: var(--box-shadow-hover);
-            transform: translateY(-3px);
-        }
-        .card-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 12px;
-        }
-        .card-head-text {
-            font-size: 16px;
-            font-weight: 600;
-            color: var(--gray-400);
-        }
-        .card-description {
-            font-size: 12px;
-            color: var(--dark-grey);
-        }
-        .card-icon-container a {
-            padding: 6px 12px;
-            font-size: 12px;
-            font-weight: 500;
-            text-decoration: none;
-        }
-        .table-container {
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-            background: var(--light);
-        }
-        th, td {
-            padding: 8px;
-            text-align: left;
-            border-bottom: 1px solid var(--gray-100);
-        }
-        th {
-            background: var(--blue-200);
-            color: var(--light);
-            font-weight: 600;
-            position: sticky;
-            top: 0;
-            z-index: 5;
-        }
-        tbody tr:nth-child(odd) {
-            background: var(--grey);
-        }
-        tbody tr:hover {
-            background: var(--gray-100);
-        }
-        .status {
-            padding: 5px 12px;
-            border-radius: var(--border-radius-sm);
-            font-size: 11px;
-            font-weight: 500;
-            text-align: center;
-            display: inline-block;
-        }
-        .status.completed {
-            background: var(--green-100);
-            color: var(--green-200);
-        }
-        .status.pending {
-            background: var(--red-100);
-            color: var(--red-200);
-        }
-        .status.download {
-            background: var(--blue-200);
-            color: var(--light);
-        }
-        .filter-container {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-bottom: 12px;
-        }
-        select, button {
-            padding: 6px 10px;
-            border-radius: var(--border-radius-sm);
-            border: 1px solid var(--gray-200);
-            font-size: 13px;
-            color: var(--gray-400);
-            background: var(--light);
-            transition: var(--transition);
-        }
-        button:hover, select:hover {
-            background: var(--blue-200);
-            color: var(--light);
-            border-color: var(--blue-200);
-        }
-        button:focus, select:focus {
-            outline: 2px solid var(--blue-200);
-            outline-offset: 2px;
-        }
-        .no-data {
-            text-align: center;
-            padding: 12px;
-            color: var(--dark-grey);
-            font-size: 13px;
-        }
-        /* Responsive Table Styles */
-        @media screen and (max-width: 576px) {
-            .table-container {
-                overflow-x: visible;
-            }
-            table {
-                display: block;
-                width: 100%;
-            }
-            thead {
-                display: none;
-            }
-            tbody, tr, td {
-                display: block;
-                width: 100%;
-            }
-            tr {
-                margin-bottom: 12px;
-                border: 1px solid var(--gray-100);
-                border-radius: var(--border-radius-sm);
-                background: var(--light);
-                box-shadow: var(--box-shadow);
-            }
-            td {
-                padding: 8px;
-                text-align: left;
-                border-bottom: none;
-                position: relative;
-                font-size: 12px;
-            }
-            td:before {
-                content: attr(data-label);
-                font-weight: 600;
-                color: var(--gray-400);
-                display: block;
-                margin-bottom: 4px;
-                font-size: 11px;
-            }
-            td:last-child {
-                border-bottom: none;
-            }
-            .no-data {
-                padding: 10px;
-                font-size: 12px;
-            }
-        }
-        @media screen and (max-width: 1200px) {
-            .sidebar {
-                position: fixed;
-                left: -240px;
-                z-index: 110;
-            }
-            .sidebar.show {
-                left: 0;
-            }
-            .sidebar.hide ~ .content {
-                margin-left: 0;
-                width: 100%;
-            }
-            .close-btn {
-                display: block;
-            }
-            .nav-links {
-                display: none;
-            }
-            .content nav {
-                padding: 10px 12px;
-            }
-        }
-        @media screen and (max-width: 768px) {
-            .content-container {
-                grid-template-columns: 1fr;
-            }
-            .info-cards-container {
-                grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            }
-            .table-container {
-                min-width: 100%;
-            }
-            table {
-                font-size: 12px;
-            }
-            th, td {
-                padding: 6px;
-            }
-            .card-head-text {
-                font-size: 15px;
-            }
-            .card-description {
-                font-size: 11px;
-            }
-        }
-        @media screen and (max-width: 576px) {
-            .container {
-                padding: 10px;
-            }
-            .sidebar {
-                width: 220px;
-            }
-            .sidebar.show {
-                left: 0;
-            }
-            .sidebar.hide {
-                left: -220px;
-            }
-            .sidebar.show ~ .content {
-                margin-left: 220px;
-                width: calc(100% - 220px);
-            }
-            .info-cards-container {
-                grid-template-columns: 1fr;
-            }
-            .filter-container {
-                flex-direction: column;
-                gap: 6px;
-            }
-            select, button {
-                width: 100%;
-                font-size: 12px;
-            }
-            .form-input-container {
-                width: 95%;
-            }
-            .card-icon-container a {
-                font-size: 11px;
-                padding: 5px 10px;
-            }
-            .modal-header {
-                font-size: 14px;
-            }
-            .modal-links li {
-                font-size: 12px;
-            }
-        }
-    </style>
-</head>
-<body>
-    @auth('student')
-    <main class="main-container">
-        <div class="shadow-overlay"></div>
-        <section class="sidebar hide">
-            <div class="sidebar-header-container">
-                <a href="/" class="logo-container">
-                    <img height="36px" width="36px" src="https://i.imgur.com/sdFqLkN.jpeg" alt="Hidden Treasures Logo">
-                    <span class="sidebar-text logo-text">HTS</span>
-                </a>
-                <button class="close-btn" aria-label="Close Sidebar"><i class="fas fa-xmark"></i></button>
+@extends('layouts.student')
+
+@section('title', 'Dashboard')
+@section('hide_head', '1')
+
+@push('styles')
+<style>
+.hero-stu{
+  position:relative;overflow:hidden;border-radius:22px;
+  padding:clamp(24px,4.5vw,42px);color:#fff;margin-bottom:20px;
+  background:
+    linear-gradient(125deg,rgba(3,6,15,.90),rgba(10,31,68,.80) 55%,rgba(44,110,155,.60)),
+    radial-gradient(circle at 82% 18%,rgba(201,162,39,.35),transparent 55%),
+    radial-gradient(circle at 15% 85%,rgba(44,110,155,.28),transparent 55%),
+    var(--brand-navy);
+}
+.hero-stu::before{content:'';position:absolute;right:-80px;top:50%;width:min(60%,440px);aspect-ratio:1;
+  transform:translateY(-50%);background:url('https://i.imgur.com/hVYde0j.png') center/contain no-repeat;
+  opacity:.14;filter:blur(.5px)}
+.hero-stu::after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;
+  background:linear-gradient(90deg,var(--brand-royal),var(--brand-gold))}
+.hero-stu>*{position:relative;z-index:1}
+.hero-stu .meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.hero-stu .badge-stu{display:inline-flex;align-items:center;gap:8px;
+  font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--brand-gold-light);
+  background:rgba(201,162,39,.10);padding:6px 12px;border-radius:999px;border:1px solid rgba(201,162,39,.32)}
+.hero-stu .live-clock{font-size:.85rem;color:var(--brand-cream);opacity:.85;font-variant-numeric:tabular-nums;font-weight:500}
+.hero-stu h1{font-family:var(--head);font-size:clamp(1.8rem,4.6vw,2.8rem);line-height:1.08;
+  margin:0 0 8px;color:#fff;font-weight:700;letter-spacing:-.02em}
+.hero-stu p{color:rgba(247,241,227,.85);max-width:55ch;font-size:.95rem;line-height:1.55}
+.hero-stu .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.kpi{padding:20px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.kpi .top-row{display:flex;align-items:center;justify-content:space-between}
+.kpi .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:20px;color:#fff}
+.kpi .trend{font-size:.7rem;font-weight:600;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;
+  background:rgba(10,31,68,.06);color:var(--muted)}
+.kpi .trend.up{background:rgba(44,110,155,.14);color:var(--brand-royal)}
+.kpi .trend.warn{background:rgba(201,162,39,.16);color:var(--brand-gold-deep)}
+.kpi .trend.down{background:rgba(139,30,45,.10);color:var(--brand-crimson)}
+.kpi b{font-family:var(--head);font-size:2.2rem;line-height:1;color:var(--ink);font-weight:700;letter-spacing:-.025em;display:block}
+.kpi span{font-size:.82rem;color:var(--muted);font-weight:500;margin-top:2px;display:block}
+.c-navy{background:linear-gradient(135deg,var(--brand-navy),var(--brand-navy-soft))}
+.c-royal{background:linear-gradient(135deg,var(--brand-royal),var(--brand-royal-light))}
+.c-gold{background:linear-gradient(135deg,var(--brand-gold),var(--brand-gold-deep))}
+.c-crimson{background:linear-gradient(135deg,var(--brand-crimson),#6E0F22)}
+
+.panel-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;margin-bottom:18px}
+@media (max-width:1100px){.panel-grid{grid-template-columns:1fr}}
+
+/* Assignments */
+.assign{display:flex;flex-direction:column;gap:0}
+.assign-row{display:flex;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);align-items:flex-start}
+.assign-row:last-child{border-bottom:0}
+.assign-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:16px;color:#fff}
+.assign-body{flex:1;min-width:0}
+.assign-body b{display:block;font-size:.88rem;color:var(--ink);font-weight:600;margin-bottom:2px}
+.assign-body span{font-size:.76rem;color:var(--muted)}
+.assign-due{font-size:.72rem;color:var(--brand-crimson);font-weight:700;white-space:nowrap}
+.assign-due.urgent{color:var(--brand-crimson)}
+.assign-due.muted{color:var(--muted)}
+
+/* Upcoming list */
+.up-list{display:flex;flex-direction:column}
+.up-row{display:flex;gap:12px;padding:13px 20px;border-bottom:1px solid var(--line);align-items:center}
+.up-row:last-child{border-bottom:0}
+.up-row.is-now{background:linear-gradient(90deg,rgba(44,110,155,.08),transparent)}
+.up-when{display:flex;flex-direction:column;min-width:74px;text-align:left}
+.up-when b{font-size:.78rem;color:var(--brand-royal);font-weight:700}
+.up-when span{font-size:.7rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.up-body{flex:1;min-width:0}
+.up-body b{display:block;font-size:.88rem;color:var(--ink);font-weight:600}
+.up-body span{font-size:.74rem;color:var(--muted)}
+.up-tag{padding:3px 10px;border-radius:999px;font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.up-tag.now{background:rgba(44,110,155,.14);color:var(--brand-royal)}
+.up-tag.soon{background:rgba(201,162,39,.16);color:var(--brand-gold-deep)}
+
+/* Subjects card */
+.subjects{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sub{padding:14px;border-radius:12px;background:var(--bg-tint);border:1px solid var(--line);text-align:center}
+.sub b{display:block;font-family:var(--head);font-size:1.5rem;color:var(--brand-royal);line-height:1}
+.sub span{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;display:block;margin-top:4px}
+
+/* Charts */
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+@media (max-width:1100px){.charts{grid-template-columns:1fr}}
+.chart-card .card-b{padding:18px 20px}
+.chart-box{position:relative;height:220px}
+.chart-empty{display:grid;place-items:center;height:220px;color:var(--muted);font-size:.85rem;text-align:center;padding:0 20px}
+.chart-insight{font-size:.8rem;color:var(--muted);margin-top:12px;line-height:1.45;padding:10px 12px;
+  background:var(--bg-tint);border:1px solid var(--line);border-radius:10px}
+.chart-insight b{color:var(--ink);font-weight:600}
+
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:540px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi b{font-size:1.7rem}
+  .subjects{grid-template-columns:1fr 1fr}
+}
+</style>
+@endpush
+
+@section('content')
+  @php
+    $user = auth()->user();
+    $now = now('Africa/Lagos');
+    $h = $now->hour;
+    $first = explode(' ', trim($user->name))[0];
+    $greeting = $h < 12 ? 'Good morning' : ($h < 17 ? 'Good afternoon' : 'Good evening');
+
+    // safe accessors for controller data that may be null/absent
+    $trend = $stats['trends'] ?? [];
+    $avgTrend   = $trend['avg']         ?? ['text' => $term ?? '', 'dir' => ''];
+    $attTrend   = $trend['attendance']  ?? ['text' => 'No records yet', 'dir' => ''];
+    $asgTrend   = $trend['assignments'] ?? ['text' => 'All caught up', 'dir' => 'up'];
+
+    $charts = $charts ?? [];
+    $chartSubjects   = $charts['subjects']   ?? ['has' => false, 'labels' => [], 'data' => [], 'insight' => ''];
+    $chartTrend      = $charts['trend']      ?? ['has' => false, 'labels' => [], 'data' => [], 'insight' => ''];
+    $chartGrades     = $charts['grades']     ?? ['has' => false, 'labels' => [], 'data' => [], 'insight' => ''];
+    $chartAttendance = $charts['attendance'] ?? ['has' => false, 'labels' => [], 'data' => [], 'insight' => ''];
+  @endphp
+
+  <section class="hero-stu">
+    <div class="meta">
+      <span class="badge-stu">🎓 Student</span>
+      <span class="live-clock">—</span>
+    </div>
+    <h1>{{ $greeting }}, {{ $first }}</h1>
+    <p>Welcome back, <strong>{{ $className }}</strong>. Here's your day at a glance — classes, assignments, results and more.</p>
+    <div class="acts">
+      <a href="{{ url('/portal/student/timetable') }}" class="btn btn-gold">View Timetable</a>
+      <a href="{{ url('/portal/student/assignments') }}" class="btn btn-ghost" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)">See Assignments</a>
+    </div>
+  </section>
+
+  {{-- KPIs (now using controller trend data) --}}
+  <div class="kpis">
+    <div class="card kpi">
+      <div class="top-row">
+        <div class="ic c-royal"><svg class="i"><use href="#i-award"/></svg></div>
+        <span class="trend {{ $avgTrend['dir'] }}">{{ $avgTrend['text'] }}</span>
+      </div>
+      <div><b>{{ $stats['avg_score'] }}%</b><span>Average Score</span></div>
+    </div>
+    <div class="card kpi">
+      <div class="top-row">
+        <div class="ic c-navy"><svg class="i"><use href="#i-check"/></svg></div>
+        <span class="trend {{ $attTrend['dir'] }}">{{ $attTrend['text'] }}</span>
+      </div>
+      <div><b>{{ $stats['attendance_pct'] }}%</b><span>Attendance</span></div>
+    </div>
+    <div class="card kpi">
+      <div class="top-row">
+        <div class="ic c-gold"><svg class="i"><use href="#i-clipboard"/></svg></div>
+        <span class="trend {{ $asgTrend['dir'] }}">{{ $asgTrend['text'] }}</span>
+      </div>
+      <div><b>{{ $stats['assignments_due'] }}</b><span>Assignments Due</span></div>
+    </div>
+    <div class="card kpi">
+      <div class="top-row">
+        <div class="ic c-crimson"><svg class="i"><use href="#i-coin"/></svg></div>
+        <span class="trend {{ ($stats['fees_outstanding'] ?? null) ? 'down' : 'up' }}">
+          {{ ($stats['fees_outstanding'] ?? null) ? 'Outstanding' : 'Cleared' }}
+        </span>
+      </div>
+      <div><b>{{ $stats['fees_outstanding'] ?? '�' }}</b><span>Fees Outstanding</span></div>
+    </div>
+  </div>
+
+  <div class="panel-grid">
+    {{-- Upcoming: assignments + exams (from controller's $upcoming) --}}
+    <section class="card">
+      <div class="card-h">
+        <h2>Coming Up</h2>
+        <a href="{{ url('/portal/student/timetable') }}" class="btn btn-ghost">Full week</a>
+      </div>
+      <div class="up-list">
+        @forelse($upcoming as $item)
+          <div class="up-row {{ $item['is_now'] ? 'is-now' : '' }}">
+            <div class="up-when">
+              <b>{{ $item['day'] }}</b>
+              <span>{{ $item['time'] }}</span>
             </div>
-            <ul class="side-menu top">
-                <li class="{{ Route::is('student.dashboard') ? 'active' : '' }}">
-                    <a href="{{ route('student.dashboard') }}" aria-label="Dashboard">
-                        <i class="fas fa-tachometer-alt"></i>
-                        <span class="sidebar-text">Dashboard</span>
-                    </a>
-                </li>
-                <li class="{{ Route::is('student.profile') ? 'active' : '' }}">
-                    <a href="{{ route('student.profile') }}" aria-label="Profile">
-                        <i class="fas fa-user"></i>
-                        <span class="sidebar-text">Profile</span>
-                    </a>
-                </li>
-                <li class="{{ Route::is('student.results') ? 'active' : '' }}">
-                    <a href="{{ route('student.results') }}" aria-label="Results">
-                        <i class="fas fa-chart-pie"></i>
-                        <span class="sidebar-text">Results</span>
-                    </a>
-                </li>
-                <li class="{{ Route::is('student.assignments') ? 'active' : '' }}">
-                    <a href="{{ route('student.assignments') }}" aria-label="Assignments">
-                        <i class="fas fa-tasks"></i>
-                        <span class="sidebar-text">Assignments</span>
-                    </a>
-                </li>
-                <li class="{{ Route::is('student.curriculum') ? 'active' : '' }}">
-                    <a href="{{ route('student.curriculum') }}" aria-label="Curriculum">
-                        <i class="fas fa-book"></i>
-                        <span class="sidebar-text">Curriculum</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('student.e-learning') }}" aria-label="E-Learning">
-                        <i class="fas fa-laptop"></i>
-                        <span class="sidebar-text">E-Learning</span>
-                    </a>
-                </li>
-                <li style="margin-left:1rem;">
-                    <form method="POST" action="{{ route('student.logout') }}">
-                        @csrf
-                        <button type="submit"  style="background: none; border: none; padding: 0; cursor: pointer;">
-                            <i class="fas fa-sign-out-alt"></i>
-                            <span class="sidebar-text">Logout</span>
-                        </button>
-                    </form>
-                </li>
-            </ul>
-            
+            <div class="up-body">
+              <b>{{ $item['title'] }}</b>
+              <span>{{ $item['sub'] }}</span>
+            </div>
+            @if($item['is_now'])
+              <span class="up-tag now">Today</span>
+            @else
+              <span class="up-tag soon">Soon</span>
+            @endif
+          </div>
+        @empty
+          <div style="padding:30px; text-align:center; color:var(--muted);">Nothing scheduled yet.</div>
+        @endforelse
+      </div>
+    </section>
 
-                
-            
-        </section>
-        <section class="content">
-            <nav>
-                <div class="form-main">
-                    <div class="form-input-container">
-                        <div class="input-main">
-                            <input type="search" placeholder="Search..." aria-label="Search dashboard">
-                            <button class="modal-close-btn" aria-label="Close search"><i class="fas fa-xmark"></i></button>
-                        </div>
-                        <div class="modal-links-section">
-                            <h1 class="modal-header">Quick Links</h1>
-                            <ul class="modal-links">
-                                <li><a href="{{ route('student.dashboard') }}">Dashboard <br> <span class="full-link">/student/dashboard</span></a></li>
-                                <li><a href="{{ route('student.profile') }}">Profile <br> <span class="full-link">/student/profile</span></a></li>
-                                <li><a href="{{ route('student.results') }}">Results <br> <span class="full-link">/student/results</span></a></li>
-                                <li><a href="{{ route('student.assignments') }}">Assignments <br> <span class="full-link">/student/assignments</span></a></li>
-                                <li><a href="{{ route('student.curriculum') }}">Curriculum <br> <span class="full-link">/student/curriculum</span></a></li>
-                                <li><a href="{{ route('student.e-learning') }}">E-Learning <br> <span class="full-link">/student/e-learning</span></a></li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-                <div class="nav-left">
-                    <button class="toggle-btn" aria-label="Toggle Sidebar"><i class="fas fa-bars"></i></button>
-                    <button class="nav-search-btn" aria-label="Open Search"><i class="fas fa-search"></i></button>
-                    <ul class="nav-links">
-                        <li><a href="{{ route('student.dashboard') }}">Home</a></li>
-                        <li><a href="{{ route('student.profile') }}">Profile</a></li>
-                        <li><a href="{{ route('student.results') }}">Results</a></li>
-                    </ul>
-                </div>
-                <div class="nav-right">
-                    <input type="checkbox" id="dark-mode" hidden />
-                    <label for="dark-mode" class="dark-mode" aria-label="Toggle Dark Mode"></label>
-                    <a href="#" class="notification" aria-label="Notifications">
-                        <i class="fas fa-bell"></i>
-                        <span class="num">4</span>
-                    </a>
-                    <a href="{{ route('student.profile') }}" class="profile" aria-label="Profile">
-                        <img src="https://cdn.pixabay.com/photo/2019/08/11/18/59/icon-4399701_1280.png" alt="Profile Image">
-                    </a>
-                </div>
-            </nav>
-            <main class="container">
-                <div class="info-cards-container">
-                    <div class="card">
-                        <i class="fas fa-user-graduate"></i>
-                        <span class="text">
-                            <h3 class="info-number">{{ auth()->guard('student')->user()->name }}</h3>
-                            <p class="info-type">Student Name</p>
-                        </span>
-                    </div>
-                    <div class="card">
-                        <i class="fas fa-school"></i>
-                        <span class="text">
-                            <h3 class="info-number">{{ auth()->guard('student')->user()->classroom ? auth()->guard('student')->user()->classroom->name : 'N/A' }}</h3>
-                            <p class="info-type">Current Class</p>
-                        </span>
-                    </div>
-                    <div class="card">
-                        <i class="fas fa-tasks"></i>
-                        <span class="text">
-                            <h3 class="info-number">{{ $pendingAssignmentsCount }}</h3>
-                            <p class="info-type">Pending Assignments</p>
-                        </span>
-                    </div>
-                    <div class="card">
-                        <i class="fas fa-percentage"></i>
-                        <span class="text">
-                            <h3 class="info-number">{{ number_format($averageGrade, 1) }}%</h3>
-                            <p class="info-type">Average Grade</p>
-                        </span>
-                    </div>
-                </div>
-                <div class="content-container">
-                    <div class="order chart-container">
-                        <div class="card-header">
-                            <div>
-                                <h3 class="card-head-text">Grade Performance</h3>
-                                <p class="card-description">Your grades for {{ $currentTerm }} {{ $currentYear }}</p>
-                            </div>
-                            <div class="card-icon-container">
-                                <i class="fas fa-chart-bar"></i>
-                            </div>
-                        </div>
-                        <div id="barChart"></div>
-                    </div>
-                    <div class="order">
-                        <div class="card-header">
-                            <div>
-                                <h3 class="card-head-text">My Results</h3>
-                                <p class="card-description">View and filter your academic results</p>
-                            </div>
-                            <div class="card-icon-container">
-                                <a href="{{ route('student.results') }}" class="status download" aria-label="View All Results">View All</a>
-                            </div>
-                        </div>
-                        <div class="filter-container">
-                            <select id="termFilter" aria-label="Filter by Term">
-                                <option value="">All Terms</option>
-                                @foreach($terms as $term)
-                                    <option value="{{ $term->id }}" {{ request('term_id') == $term->id ? 'selected' : '' }}>{{ $term->name }}</option>
-                                @endforeach
-                            </select>
-                            <select id="classFilter" aria-label="Filter by Class">
-                                <option value="">All Classes</option>
-                                @foreach($classrooms as $classroom)
-                                    <option value="{{ $classroom->id }}" {{ request('class_id') == $classroom->id ? 'selected' : '' }}>{{ $classroom->name }}</option>
-                                @endforeach
-                            </select>
-                            <button onclick="filterResults()" aria-label="Apply Filters">Filter</button>
-                            <button onclick="resetFilters()" aria-label="Reset Filters">Reset</button>
-                            
-                        </div>
-                        <div class="table-container">
-                            <table role="grid">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Subject</th>
-                                        <th scope="col">Class</th>
-                                        <th scope="col">Term</th>
-                                        <th scope="col">Score</th>
-                                        <th scope="col">Grade</th>
-                                        <th scope="col">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="resultsTable">
-                                    @foreach($results as $result)
-                                        <tr>
-                                            <td data-label="Subject">{{ $result->subject ? $result->subject->name : 'N/A' }}</td>
-                                            <td data-label="Class">{{ $result->classroom ? $result->classroom->name : 'N/A' }}</td>
-                                            <td data-label="Term">{{ $result->term ? $result->term->name : 'N/A' }}</td>
-                                            <td data-label="Score">{{ $result->total_score ?? '-' }}%</td>
-                                            <td data-label="Grade">{{ $result->grade ?? '-' }}</td>
-                                            <td data-label="Action">
-                                                <a href="{{ route('student.results') }}?term_id={{ $result->term_id }}&class_id={{ $result->classroom_id }}" class="status completed" aria-label="View Result Details">View</a>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                    @if($results->isEmpty())
-                                        <tr>
-                                            <td colspan="6" class="no-data">No results found.</td>
-                                        </tr>
-                                    @endif
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                <!-- Only the assignments section is shown; the rest remains unchanged -->
-<div class="order-half">
-    <div class="card-header">
-        <div>
-            <h3 class="card-head-text">Assignments</h3>
-            <p class="card-description">Recent assignments</p>
-        </div>
-        <div class="card-icon-container">
-            <a href="{{ route('student.assignments') }}" class="status download" aria-label="View All Assignments">View All</a>
-        </div>
+    {{-- Assignments (controller's flat array shape: title/subject/due/urgent) --}}
+    <section class="card">
+      <div class="card-h">
+        <h2>Assignments</h2>
+        <a href="{{ url('/portal/student/assignments') }}" class="btn btn-ghost">View all</a>
+      </div>
+      <div class="assign">
+        @forelse($assignments as $assignment)
+          <a href="{{ url('/portal/student/assignments') }}" class="assign-row" style="text-decoration:none;color:inherit">
+            <span class="assign-ic c-gold"><svg class="i"><use href="#i-clipboard"/></svg></span>
+            <div class="assign-body">
+              <b>{{ $assignment['title'] }}</b>
+              <span>{{ $assignment['subject'] }} · {{ $className }}</span>
+            </div>
+            <span class="assign-due {{ !empty($assignment['urgent']) ? 'urgent' : 'muted' }}">{{ $assignment['due'] }}</span>
+          </a>
+        @empty
+          <div style="padding:30px; text-align:center; color:var(--muted);">
+            <p>No pending assignments. You're all caught up!</p>
+          </div>
+        @endforelse
+      </div>
+    </section>
+  </div>
+
+  {{-- Subject Averages --}}
+  <section class="card" style="margin-top:18px">
+    <div class="card-h"><h2>Subject Averages</h2><a href="{{ url('/portal/student/results') }}" class="btn btn-ghost">Full results</a></div>
+    <div class="card-b">
+      <div class="subjects">
+        @forelse($subjectAverages as $subject => $avg)
+          <div class="sub"><b>{{ $avg }}</b><span>{{ $subject }}</span></div>
+        @empty
+          <div style="grid-column: 1 / -1; text-align:center; color:var(--muted);">No scores recorded yet.</div>
+        @endforelse
+      </div>
     </div>
-    <div class="table-container">
-        <table role="grid">
-            <thead>
-                <tr>
-                    <th scope="col">Title</th>
-                    <th scope="col">Due Date</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach($assignments as $assignment)
-                    <tr>
-                        <td data-label="Title">{{ $assignment->title }}</td>
-                        <td data-label="Due Date">{{ \Carbon\Carbon::parse($assignment->due_date)->format('M d, Y') }}</td>
-                        <td data-label="Status"><span class="status {{ $assignment->status }}">{{ ucfirst($assignment->status) }}</span></td>
-                        <td data-label="Action">
-                            @if($assignment->file_path)
-                                <a href="{{ asset('storage/' . $assignment->file_path) }}" class="status download" download aria-label="Download Assignment">Download</a>
-                            @elseif($assignment->external_link)
-                                <a href="{{ $assignment->external_link }}" class="status download" target="_blank" aria-label="View External Link">View</a>
-                            @else
-                                <span class="status download" aria-label="No File Available">N/A</span>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-                @if($assignments->isEmpty())
-                    <tr>
-                        <td colspan="4" class="no-data">No assignments found.</td>
-                    </tr>
-                @endif
-            </tbody>
-        </table>
-    </div>
-</div>
-                    <div class="order-half">
-                        <div class="card-header">
-                            <div>
-                                <h3 class="card-head-text">Curriculum</h3>
-                                <p class="card-description">Recent curriculum resources</p>
-                            </div>
-                            <div class="card-icon-container">
-                                <a href="{{ route('student.curriculum') }}" class="status download" aria-label="View All Curriculum">View All</a>
-                            </div>
-                        </div>
-                        <div class="table-container">
-                            <table role="grid">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Subject</th>
-                                        <th scope="col">Teacher</th>
-                                        <th scope="col">File</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($curriculumItems as $item)
-                                        <tr>
-                                            <td data-label="Subject">{{ $item->subject ?? 'N/A' }}</td>
-                                            <td data-label="Teacher">{{ $item->teacher_name ?? 'N/A' }}</td>
-                                            <td data-label="File">
-    <a href="{{ asset('storage/curricula/' . $item->file) }}" class="status download" download aria-label="Download Curriculum File">Download</a>
-</td>
-                                        </tr>
-                                    @endforeach
-                                    @if($curriculumItems->isEmpty())
-                                        <tr>
-                                            <td colspan="3" class="no-data">No curriculum found.</td>
-                                        </tr>
-                                    @endif
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    <div class="order-half">
-                        <div class="card-header">
-                            <div>
-                                <h3 class="card-head-text">Upcoming Events</h3>
-                                <p class="card-description">School calendar</p>
-                            </div>
-                            <div class="card-icon-container">
-                                <a href="" class="status download" aria-label="View All Events">View All</a>
-                            </div>
-                        </div>
-                        <div class="table-container">
-                            <table role="grid">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Event</th>
-                                        <th scope="col">Date</th>
-                                        <th scope="col">Details</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($events as $event)
-                                        <tr>
-                                            <td data-label="Event">{{ $event->title }}</td>
-                                            <td data-label="Date">{{ \Carbon\Carbon::parse($event->event_date)->format('M d, Y') }}</td>
-                                            <td data-label="Details">{{ $event->description }}</td>
-                                        </tr>
-                                    @endforeach
-                                    @if($events->isEmpty())
-                                        <tr>
-                                            <td colspan="3" class="no-data">No events found.</td>
-                                        </tr>
-                                    @endif
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </main>
-        </section>
-    </main>
-    @endauth
-    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-    <script>
-        // Dark Mode Toggle
-        const darkMode = document.getElementById('dark-mode');
-        darkMode.addEventListener('change', () => {
-            document.body.classList.toggle('dark');
-            localStorage.setItem('darkMode', document.body.classList.contains('dark'));
-        });
+  </section>
 
-        // Load Dark Mode Preference
-        if (localStorage.getItem('darkMode') === 'true') {
-            document.body.classList.add('dark');
-            darkMode.checked = true;
+  {{-- Performance charts (from controller's $charts) --}}
+  <div class="charts">
+    <section class="card chart-card">
+      <div class="card-h"><h2>Subject Performance</h2><span style="font-size:.78rem;color:var(--muted)">{{ $term ?? '' }}</span></div>
+      <div class="card-b">
+        @if($chartSubjects['has'])
+          <div class="chart-box"><canvas id="chartSubjects"></canvas></div>
+        @else
+          <div class="chart-empty">No subject scores recorded yet.</div>
+        @endif
+        @if(!empty($chartSubjects['insight']))
+          <div class="chart-insight">{{ $chartSubjects['insight'] }}</div>
+        @endif
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="card-h"><h2>Grade Distribution</h2><span style="font-size:.78rem;color:var(--muted)">{{ $term ?? '' }}</span></div>
+      <div class="card-b">
+        @if($chartGrades['has'])
+          <div class="chart-box"><canvas id="chartGrades"></canvas></div>
+        @else
+          <div class="chart-empty">No grades yet.</div>
+        @endif
+        @if(!empty($chartGrades['insight']))
+          <div class="chart-insight">{{ $chartGrades['insight'] }}</div>
+        @endif
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="card-h"><h2>Term Progress</h2></div>
+      <div class="card-b">
+        @if($chartTrend['has'])
+          <div class="chart-box"><canvas id="chartTrend"></canvas></div>
+        @else
+          <div class="chart-empty">{{ $chartTrend['insight'] ?: 'Results from more terms will show your progress here.' }}</div>
+        @endif
+        @if($chartTrend['has'] && !empty($chartTrend['insight']))
+          <div class="chart-insight">{{ $chartTrend['insight'] }}</div>
+        @endif
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="card-h"><h2>Attendance Trend</h2></div>
+      <div class="card-b">
+        @if($chartAttendance['has'])
+          <div class="chart-box"><canvas id="chartAttendance"></canvas></div>
+        @else
+          <div class="chart-empty">{{ $chartAttendance['insight'] ?: 'No attendance has been recorded for you yet.' }}</div>
+        @endif
+        @if($chartAttendance['has'] && !empty($chartAttendance['insight']))
+          <div class="chart-insight">{{ $chartAttendance['insight'] }}</div>
+        @endif
+      </div>
+    </section>
+  </div>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function(){
+  // live clock
+  var el = document.querySelector('.live-clock');
+  if (el) {
+    function tick(){
+      var d = new Date();
+      var h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
+      var ap = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      el.textContent = h + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0') + ' ' + ap;
+    }
+    tick(); setInterval(tick, 1000);
+  }
+
+  // charts (only render if Chart.js loaded and canvas exists)
+  if (typeof Chart === 'undefined') return;
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily || 'sans-serif';
+  Chart.defaults.color = '#6b748a';
+
+  var royal = '#2C6E9B', gold = '#C9A227', navy = '#0A1F44', crimson = '#8B1E2D';
+
+  var subjects = @json($chartSubjects);
+  if (subjects.has && document.getElementById('chartSubjects')) {
+    new Chart(document.getElementById('chartSubjects'), {
+      type: 'bar',
+      data: {
+        labels: subjects.labels,
+        datasets: [{ data: subjects.data, backgroundColor: royal, borderRadius: 6, maxBarThickness: 42 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, suggestedMax: 100, grid: { color: 'rgba(10,31,68,.06)' } },
+          x: { grid: { display: false } }
         }
+      }
+    });
+  }
 
-        // Sidebar Handling
-        const toggleBtn = document.querySelector('.toggle-btn');
-        const closeBtn = document.querySelector('.close-btn');
-        const sidebar = document.querySelector('.sidebar');
-        const shadowOverlay = document.querySelector('.shadow-overlay');
+  var grades = @json($chartGrades);
+  if (grades.has && document.getElementById('chartGrades')) {
+    new Chart(document.getElementById('chartGrades'), {
+      type: 'doughnut',
+      data: {
+        labels: grades.labels,
+        datasets: [{
+          data: grades.data,
+          backgroundColor: ['#2C6E9B','#4E9AC7','#C9A227','#D9BE5B','#8B1E2D','#6E0F22'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: '62%',
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12 } } }
+      }
+    });
+  }
 
-        toggleBtn.addEventListener('click', () => {
-            sidebar.classList.toggle('show');
-            sidebar.classList.toggle('hide', !sidebar.classList.contains('show'));
-            shadowOverlay.classList.toggle('show-shadow', sidebar.classList.contains('show'));
-            document.body.style.overflowY = sidebar.classList.contains('show') ? 'hidden' : 'auto';
-        });
-
-        closeBtn.addEventListener('click', () => {
-            sidebar.classList.remove('show');
-            sidebar.classList.add('hide');
-            shadowOverlay.classList.remove('show-shadow');
-            document.body.style.overflowY = 'auto';
-        });
-
-        document.addEventListener('click', (e) => {
-            if (shadowOverlay.classList.contains('show-shadow') && !sidebar.contains(e.target) && !toggleBtn.contains(e.target)) {
-                sidebar.classList.remove('show');
-                sidebar.classList.add('hide');
-                shadowOverlay.classList.remove('show-shadow');
-                document.body.style.overflowY = 'auto';
-            }
-        });
-
-        // Search Modal
-        const searchBtn = document.querySelector('.nav-search-btn');
-        const formMain = document.querySelector('.form-main');
-        const modalCloseBtn = document.querySelector('.modal-close-btn');
-        const formInputContainer = document.querySelector('.form-input-container');
-
-        searchBtn.addEventListener('click', () => {
-            formMain.classList.add('show-form');
-            document.body.style.overflowY = 'hidden';
-            formInputContainer.querySelector('input').focus();
-        });
-
-        modalCloseBtn.addEventListener('click', () => {
-            formMain.classList.remove('show-form');
-            document.body.style.overflowY = 'auto';
-        });
-
-        document.addEventListener('click', (e) => {
-            if (formMain.classList.contains('show-form') && !formInputContainer.contains(e.target) && !searchBtn.contains(e.target)) {
-                formMain.classList.remove('show-form');
-                document.body.style.overflowY = 'auto';
-            }
-        });
-
-        // Sidebar Menu Highlight
-        const sideMenuLinks = document.querySelectorAll('.side-menu.top li a');
-        sideMenuLinks.forEach(link => {
-            link.addEventListener('click', () => {
-                sideMenuLinks.forEach(l => l.parentElement.classList.remove('active'));
-                link.parentElement.classList.add('active');
-            });
-        });
-
-        // Results Filter
-        function filterResults() {
-            const termId = document.getElementById('termFilter').value;
-            const classId = document.getElementById('classFilter').value;
-            const url = new URL(window.location.href);
-            url.searchParams.set('term_id', termId);
-            url.searchParams.set('class_id', classId);
-            window.location.href = url.toString();
+  var trend = @json($chartTrend);
+  if (trend.has && document.getElementById('chartTrend')) {
+    new Chart(document.getElementById('chartTrend'), {
+      type: 'line',
+      data: {
+        labels: trend.labels,
+        datasets: [{
+          data: trend.data, borderColor: royal, backgroundColor: 'rgba(44,110,155,.12)',
+          fill: true, tension: .35, pointRadius: 4, pointBackgroundColor: royal, borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, suggestedMax: 100, grid: { color: 'rgba(10,31,68,.06)' } },
+          x: { grid: { display: false } }
         }
+      }
+    });
+  }
 
-        function resetFilters() {
-            const url = new URL(window.location.href);
-            url.searchParams.delete('term_id');
-            url.searchParams.delete('class_id');
-            window.location.href = url.toString();
+  var att = @json($chartAttendance);
+  if (att.has && document.getElementById('chartAttendance')) {
+    new Chart(document.getElementById('chartAttendance'), {
+      type: 'line',
+      data: {
+        labels: att.labels,
+        datasets: [{
+          data: att.data, borderColor: gold, backgroundColor: 'rgba(201,162,39,.14)',
+          fill: true, tension: .35, pointRadius: 4, pointBackgroundColor: gold, borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, suggestedMax: 100, grid: { color: 'rgba(10,31,68,.06)' } },
+          x: { grid: { display: false } }
         }
-
-        // ApexCharts
-        const barOptions = {
-            chart: {
-                type: 'bar',
-                height: 220,
-                toolbar: { show: false },
-                zoom: { enabled: false },
-                animations: { enabled: true, easing: 'easeinout', speed: 600 }
-            },
-            series: [{
-                name: '{{ $currentTerm }} {{ $currentYear }}',
-                data: @json($gradeData)
-            }],
-            xaxis: {
-                categories: @json($subjects ?: ['No Subjects Available']),
-                labels: { style: { fontFamily: 'Inter', fontSize: '11px', colors: 'var(--gray-400)' } }
-            },
-            yaxis: {
-                max: 100,
-                labels: { 
-                    formatter: val => `${val}%`,
-                    style: { fontFamily: 'Inter', fontSize: '11px', colors: 'var(--gray-400)' }
-                }
-            },
-            colors: ['var(--blue-200)'],
-            plotOptions: {
-                bar: { columnWidth: '35%', borderRadius: 5 }
-            },
-            tooltip: {
-                y: { formatter: val => `${val}%` },
-                style: { fontFamily: 'Inter', fontSize: '12px' }
-            },
-            responsive: [{
-                breakpoint: 768,
-                options: {
-                    chart: { height: 180 },
-                    plotOptions: { bar: { columnWidth: '45%' } },
-                    xaxis: { labels: { style: { fontSize: '10px' } } },
-                    yaxis: { labels: { style: { fontSize: '10px' } } }
-                }
-            }, {
-                breakpoint: 576,
-                options: {
-                    chart: { height: 160 },
-                    plotOptions: { bar: { columnWidth: '50%' } },
-                    xaxis: { labels: { style: { fontSize: '9px' } } },
-                    yaxis: { labels: { style: { fontSize: '9px' } } }
-                }
-            }]
-        };
-        const barChart = new ApexCharts(document.querySelector('#barChart'), barOptions);
-        barChart.render();
-    </script>
-</body>
-</html>
+      }
+    });
+  }
+})();
+</script>
+@endpush

@@ -456,7 +456,7 @@
             <div>
                 <p><strong>Class:</strong> {{ str_replace(['JS1', 'JS2', 'JS3', 'SS1', 'SS2', 'SS3'], ['Basic 7', 'Basic 8', 'Basic 9', 'Senior 1', 'Senior 2', 'Senior 3'], $student->classroom->name ?? 'N/A') }}</p>
                 <p><strong>Term:</strong> {{ $student->results->first()->term->name ?? 'N/A' }}</p>
-                <p><strong>Session:</strong> {{ $reportSetting ? $reportSetting->session : '2024/2025' }}</p>
+                <p><strong>Session:</strong> {{ $reportSetting ? $reportSetting->session : '2025/2026' }}</p>
             </div>
             <div>
                 <p><strong>Total Marks:</strong> {{ number_format($student->results->sum('total_score'), 2) }}</p>
@@ -464,7 +464,7 @@
                 <p><strong>Gender:</strong> {{ $student->gender ?? 'N/A' }}</p>
             </div>
             <div>
-                <p><strong>Next Term:</strong>15th Sept 2025</p>
+                <p><strong>Next Term:</strong>21st Sept 2026</p>
             </div>
         </div>
 

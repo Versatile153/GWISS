@@ -18,17 +18,29 @@ return [
     |--------------------------------------------------------------------------
     */
     'guards' => [
+
+        // Default application guard
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Teacher guard
         'teacher' => [
             'driver' => 'session',
             'provider' => 'teacherlogins',
         ],
+
+        // Student guard
         'student' => [
             'driver' => 'session',
             'provider' => 'students',
+        ],
+
+        // Super Admin guard
+        'super_admin' => [
+            'driver' => 'session',
+            'provider' => 'super_admins',
         ],
     ],
 
@@ -38,17 +50,29 @@ return [
     |--------------------------------------------------------------------------
     */
     'providers' => [
+
+        // Main users
         'users' => [
             'driver' => 'eloquent',
             'model' => App\Models\User::class,
         ],
+
+        // Teachers
         'teacherlogins' => [
             'driver' => 'eloquent',
             'model' => App\Models\TeacherLogin::class,
         ],
+
+        // Students
         'students' => [
             'driver' => 'eloquent',
             'model' => App\Models\Student::class,
+        ],
+
+        // Super Admins
+        'super_admins' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\SuperAdmin::class,
         ],
     ],
 
@@ -58,21 +82,34 @@ return [
     |--------------------------------------------------------------------------
     */
     'passwords' => [
+
+        // Main users
         'users' => [
             'provider' => 'users',
             'table' => 'password_reset_tokens',
             'expire' => 60,
             'throttle' => 60,
         ],
+
+        // Students
         'students' => [
             'provider' => 'students',
             'table' => 'password_reset_tokens',
             'expire' => 60,
             'throttle' => 60,
         ],
-        // Optional: Only if you want teacher password reset
+
+        // Teachers
         'teacherlogins' => [
             'provider' => 'teacherlogins',
+            'table' => 'password_reset_tokens',
+            'expire' => 60,
+            'throttle' => 60,
+        ],
+
+        // Super Admins
+        'super_admins' => [
+            'provider' => 'super_admins',
             'table' => 'password_reset_tokens',
             'expire' => 60,
             'throttle' => 60,
