@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Score;
 use App\Models\SchoolClass;
-use App\Models\User;
 use Illuminate\Http\Request;
 
 class ScoreController extends Controller
@@ -19,25 +18,15 @@ class ScoreController extends Controller
         $subject = $request->get('subject'); // subject name as stored in scores.subject
 
         // ----- Base query -----
-        // `subject` is a plain column on scores, not a relationship,
-        // so it must NOT be eager-loaded with with().
+        // scores.student_id is a students.id, so load the student profile
+        // (and its user account for the email fallback).
+        // `subject` is a plain column on scores, not a relationship.
         $query = Score::query()
-            ->with('student')
+            ->with(['studentProfile.user', 'schoolClass'])
             ->when($term, fn ($q) => $q->where('term', $term))
             ->when($session, fn ($q) => $q->where('session', $session))
-            ->when($subject, fn ($q) => $q->where('subject', $subject));
-
-        // Filter by class: Score.student_id is users.id, so find the users whose
-        // student record is in the chosen class (spaces and case ignored).
-        if ($class) {
-            $className = str_replace(' ', '', strtolower(SchoolClass::find($class)?->name ?? ''));
-
-            $userIds = User::whereHas('studentRecord', function ($q) use ($className) {
-                $q->whereRaw("LOWER(REPLACE(TRIM(class_level), ' ', '')) = ?", [$className]);
-            })->pluck('id');
-
-            $query->whereIn('student_id', $userIds);
-        }
+            ->when($subject, fn ($q) => $q->where('subject', $subject))
+            ->when($class, fn ($q) => $q->where('school_class_id', $class));
 
         $scores = $query->orderBy('student_id')
             ->orderBy('term')
@@ -67,8 +56,7 @@ class ScoreController extends Controller
 
     public function show(Score $score)
     {
-        // `subject` is a column, not a relationship, so only load the student.
-        $score->load('student');
+        $score->load(['studentProfile.user', 'schoolClass']);
 
         return view('admin.scores.show', compact('score'));
     }

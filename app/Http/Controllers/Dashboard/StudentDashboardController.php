@@ -5,10 +5,15 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Models\Assignment;
 use App\Models\Attendance;
+use App\Models\SchoolClass;
 use App\Models\Score;
+use App\Models\Student;
 use App\Models\Subject;
+use App\Models\Timetable;
+use App\Models\VideoResource;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class StudentDashboardController extends Controller
@@ -22,31 +27,33 @@ class StudentDashboardController extends Controller
 
         /*
          * Which id does `scores.student_id` / `attendances.student_id` hold?
-         * Your original code used the user's id, so that is kept. If those columns
-         * actually point to the `students` table, change this to: $user->student->id ?? $user->id
+         * Attendance::student() points to User, so the user's id is used.
+         * If scores.student_id points to the `students` table instead, use:
+         *   $user->student->id ?? $user->id
          */
         $studentKey = $user->id;
 
-        // ── Class (pivot first, then a direct column on the student record) ──
-        $studentClass = null;
-        if (method_exists($user, 'classes')) {
-            $studentClass = $this->safe(fn () => $user->classes()->first(), null);
-        }
-        $classId   = $studentClass->id ?? ($user->student->school_class_id ?? $user->student->class_id ?? null);
-        $className = $studentClass->name ?? ($user->student->class_level ?? 'No Class Assigned');
+        // ── Class, subjects and teachers (class_student / class_subject / staff_classes) ──
+        $class     = $this->safe(fn () => $this->classInfo($user), $this->emptyClass());
+        $classId   = $class['id'];
+        $className = $class['name'];
 
-        // ── Current session / term (from Settings, same source as the layout) ──
+        // ── Current session / term ──
         $session = class_exists(\App\Models\Setting::class) ? \App\Models\Setting::get('current_session', '2026/2027') : '2026/2027';
         $term    = class_exists(\App\Models\Setting::class) ? \App\Models\Setting::get('current_term', 'First Term') : 'First Term';
 
         $academic    = $this->safe(fn () => $this->academic($studentKey, $session, $term), $this->emptyAcademic($session, $term));
         $attendance  = $this->safe(fn () => $this->attendance($studentKey), $this->emptyAttendance());
         $assignments = $this->safe(fn () => $this->assignments($classId), ['rows' => [], 'count' => 0, 'soon' => 0]);
+        $lessons     = $this->safe(fn () => $this->lessons($classId, $academic['session'], $academic['term']), ['today' => [], 'next' => null]);
+        $resources   = $this->safe(fn () => $this->resources($class), ['rows' => [], 'count' => 0]);
 
         $stats = [
             'avg_score'        => $academic['avg'] ?? 0,
             'attendance_pct'   => $attendance['rate'] ?? 0,
             'assignments_due'  => $assignments['count'],
+            'subjects'         => count($class['subjects']),
+            'resources'        => $resources['count'],
             'fees_outstanding' => $this->safe(fn () => $this->fees($studentKey), null),
             'trends' => [
                 'avg'         => $academic['trend'],
@@ -54,16 +61,23 @@ class StudentDashboardController extends Controller
                 'assignments' => $assignments['count'] === 0
                     ? ['text' => 'All caught up', 'dir' => 'up']
                     : ['text' => $assignments['soon'] . ' due soon', 'dir' => $assignments['soon'] > 0 ? 'warn' : ''],
+                'subjects'    => $class['level'] ? ['text' => $class['level'], 'dir' => ''] : null,
+                'resources'   => $resources['count'] > 0 ? ['text' => 'Available', 'dir' => 'up'] : null,
             ],
         ];
 
         return view('student.dashboard', [
             'className'       => $className,
+            'classInfo'       => $class,
+            'profile'         => $this->safe(fn () => $this->profile($user), null),
             'session'         => $academic['session'],
             'term'            => $academic['term'],
             'stats'           => $stats,
             'assignments'     => $assignments['rows'],
             'subjectAverages' => $academic['subjects'],
+            'todayLessons'    => $lessons['today'],
+            'nextLesson'      => $lessons['next'],
+            'resources'       => $resources['rows'],
             'upcoming'        => $this->safe(fn () => $this->upcoming($classId), []),
             'charts'          => [
                 'subjects'   => $academic['chart_subjects'],
@@ -72,6 +86,191 @@ class StudentDashboardController extends Controller
                 'attendance' => $attendance['chart'],
             ],
         ]);
+    }
+
+    /* ============================================================
+       PROFILE: photo and key details from the students table
+       (medical notes and home address are deliberately left out)
+       ============================================================ */
+    private function profile($user): ?array
+    {
+        $student = Student::where('user_id', $user->id)->first();
+        if (! $student) {
+            return null;
+        }
+
+        $nice = fn ($v) => $v ? ucwords(str_replace('_', ' ', (string) $v)) : null;
+
+        return [
+            'name'             => $student->full_name ?: (string) $user->name,
+            'initials'         => $student->initials,
+            'photo'            => $student->photo_url,
+            'admission_number' => $student->admission_number,
+            // Empty values are removed so the view only shows what is on record
+            'details'          => array_filter([
+                'Gender'          => $nice($student->gender),
+                'Date of birth'   => $student->date_of_birth?->format('j F Y'),
+                'Class level'     => $student->class_level,
+                'Stream'          => $nice($student->stream),
+                'House'           => $nice($student->house),
+                'Boarding status' => $nice($student->boarding_status),
+                'Date enrolled'   => $student->enrolled_at?->format('j F Y'),
+                'Blood group'     => $student->blood_group,
+                'Genotype'        => $student->genotype,
+                'Guardian'        => $student->guardian_name,
+                'Guardian phone'  => $student->guardian_phone,
+            ], fn ($v) => filled($v)),
+        ];
+    }
+
+    /* ============================================================
+       CLASS: class_student pivot → class, subjects, teachers
+       ============================================================ */
+    private function classInfo($user): array
+    {
+        $classId = null;
+
+        if (Schema::hasTable('class_student')) {
+            $q = DB::table('class_student')->where('user_id', $user->id);
+            if (Schema::hasColumn('class_student', 'created_at')) {
+                $q->orderByDesc('created_at');
+            }
+            $classId = optional($q->first())->school_class_id;
+        }
+
+        // Fallback: a direct column on the student record
+        if (! $classId) {
+            $classId = $user->student->school_class_id ?? $user->student->class_id ?? null;
+        }
+
+        $class = $classId ? SchoolClass::with('subjects')->find($classId) : null;
+        if (! $class) {
+            return $this->emptyClass();
+        }
+
+        // Teachers: staff_classes (user_id + subject)
+        $teachers = Schema::hasTable('staff_classes')
+            ? DB::table('staff_classes')
+                ->join('users', 'users.id', '=', 'staff_classes.user_id')
+                ->where('staff_classes.school_class_id', $class->id)
+                ->get(['users.name as teacher', 'staff_classes.subject'])
+            : collect();
+
+        $teacherBySubject = $teachers->filter(fn ($r) => $r->subject)
+            ->groupBy(fn ($r) => strtolower(trim($r->subject)))
+            ->map(fn ($g) => $g->pluck('teacher')->unique()->implode(', '));
+
+        // Subjects from class_subject, plus any a teacher is assigned to that aren't listed there
+        $subjects = $class->subjects->map(fn ($s) => [
+            'name'    => (string) $s->name,
+            'teacher' => $teacherBySubject[strtolower(trim($s->name))] ?? null,
+        ]);
+
+        $known = $subjects->pluck('name')->map(fn ($n) => strtolower(trim($n)));
+        foreach ($teacherBySubject as $key => $teacher) {
+            if (! $known->contains($key)) {
+                $subjects->push(['name' => ucwords($key), 'teacher' => $teacher]);
+            }
+        }
+
+        // Classmates: everyone else in class_student for this class (names only)
+        $classmates = $class->students()
+            ->where('users.id', '!=', $user->id)
+            ->orderBy('users.name')
+            ->get(['users.id', 'users.name'])
+            ->unique('id')
+            ->map(fn ($u) => ['name' => (string) $u->name])
+            ->values();
+
+        return [
+            'id'         => $class->id,
+            'name'       => (string) $class->name,
+            'level'      => $class->level,
+            'classmates' => $classmates->count(),
+            'classmate_list' => $classmates->all(),
+            'subjects'   => $subjects->sortBy('name')->values()->all(),
+        ];
+    }
+
+    private function emptyClass(): array
+    {
+        return ['id' => null, 'name' => 'No Class Assigned', 'level' => null, 'classmates' => 0, 'classmate_list' => [], 'subjects' => []];
+    }
+
+    /* ============================================================
+       LESSONS: today's timetable for the class + next lesson
+       ============================================================ */
+    private function lessons($classId, string $session, string $term): array
+    {
+        $out = ['today' => [], 'next' => null];
+        if (! $classId || ! Schema::hasTable('timetables')) {
+            return $out;
+        }
+
+        $rows = Timetable::with(['subject', 'staff.user'])->where('school_class_id', $classId)->get();
+
+        // Prefer the current session/term, fall back to whatever exists
+        $scoped = $rows->filter(fn ($r) => $r->session === $session && $r->term === $term);
+        $rows   = $scoped->isNotEmpty() ? $scoped : $rows;
+
+        $now    = now(self::TZ);
+        $dayKey = strtolower(substr($now->format('l'), 0, 3));
+
+        $today = $rows->filter(fn ($r) => strtolower(substr((string) $r->day, 0, 3)) === $dayKey)
+            ->sortBy('start_time')->values();
+
+        $fmt = fn ($t) => $t ? Carbon::parse($t, self::TZ)->format('g:i A') : '';
+
+        $out['today'] = $today->map(function ($r) use ($now, $fmt) {
+            $start = $r->start_time ? Carbon::parse($r->start_time, self::TZ) : null;
+            $end   = $r->end_time ? Carbon::parse($r->end_time, self::TZ) : null;
+            $state = 'later';
+            if ($start && $end && $now->between($start, $end)) { $state = 'now'; }
+            elseif ($end && $now->gt($end))                     { $state = 'done'; }
+
+            return [
+                'subject' => (string) optional($r->subject)->name ?: 'Lesson',
+                'teacher' => optional(optional($r->staff)->user)->name,
+                'time'    => trim($fmt($r->start_time) . ' – ' . $fmt($r->end_time), ' –'),
+                'room'    => $r->room,
+                'state'   => $state,
+            ];
+        })->all();
+
+        $out['next'] = collect($out['today'])->first(fn ($l) => in_array($l['state'], ['now', 'later'], true));
+
+        return $out;
+    }
+
+    /* ============================================================
+       RESOURCES: approved video resources (matched to the class level when possible)
+       ============================================================ */
+    private function resources(array $class): array
+    {
+        if (! class_exists(VideoResource::class) || ! Schema::hasTable((new VideoResource)->getTable())) {
+            return ['rows' => [], 'count' => 0];
+        }
+
+        $base = VideoResource::approved();
+
+        if ($class['level']) {
+            $matched = (clone $base)->where(function ($q) use ($class) {
+                $q->where('level', $class['level'])->orWhere('level', 'Both')->orWhereNull('level');
+            });
+            // If the level labels don't line up, show everything approved instead of nothing
+            if ((clone $matched)->exists()) {
+                $base = $matched;
+            }
+        }
+
+        $count = (clone $base)->count();
+        $rows  = (clone $base)->latest('published_at')->take(5)->get()->map(fn ($v) => [
+            'title'    => (string) $v->title,
+            'subject'  => (string) ($v->subject ?: $v->category ?: 'Video'),
+            'duration' => $v->duration,
+        ])->all();
+
+        return ['rows' => $rows, 'count' => $count];
     }
 
     /* ============================================================
@@ -278,7 +477,7 @@ class StudentDashboardController extends Controller
 
         $out['rows'] = (clone $base)->orderBy($dueCol)->take(4)->get()->map(function ($a) use ($dueCol, $today, $subjectNames) {
             $due  = Carbon::parse($a->{$dueCol})->startOfDay();
-            $days = $today->diffInDays($due, false);
+            $days = (int) $today->diffInDays($due, false);
             $sub  = $a->subject ?? null;
             if (is_object($sub)) { $sub = $sub->name ?? null; }
             if (! $sub && isset($a->subject_id)) { $sub = $subjectNames[$a->subject_id] ?? null; }

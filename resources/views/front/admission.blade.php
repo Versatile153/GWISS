@@ -23,14 +23,36 @@
         $email = session('application_email') ?: 'your email';
         return str_replace(['{name}', '{email}'], [$name, $email], $text);
     };
+
+    // Academic session, worked out from today's date (new session starts in September)
+    $sessionStart = now()->month >= 9 ? now()->year : now()->year - 1;
+    $session      = $sessionStart . '/' . ($sessionStart + 1);
+
+    // Offline application form (Word). The file lives at public/file/GWISS Admission Forms..docx
+    // or add a `download_form_url` item to the admissions page content to point elsewhere.
+    $formUrl = $content['download_form_url'] ?? asset('file/' . rawurlencode('GWISS Admission Forms..docx'));
+
+    // Admission procedure — same five steps as the welcome page (used when the CMS has no text for a step)
+    $defaultSteps = [
+        ['Apply Online', 'Complete the online application form below, or download the admission form, fill it in and bring it to the school.'],
+        ['Entrance Exam', 'Sit the scheduled computer-based entrance examination in the school ICT centre.'],
+        ['Interview', 'Meet the admissions team for a short interview with the student and parent.'],
+        ['Offer', 'Successful candidates receive an admission letter.'],
+        ['Enrol', 'Pay the fees and resume with your documents to join the GWISS family.'],
+    ];
+
+    // Offline submission details (editable from the CMS)
+    $offlineAddress = $content['offline_address'] ?? 'Admissions Office, behind UNIZIK Teaching Hospital Permanent Site, Ozubulu, Ekwusigo L.G.A., Anambra State.';
+    $offlineEmail   = $content['offline_email'] ?? 'info@gwiss.edu.ng';
+    $offlineHours   = $content['offline_hours'] ?? 'Monday – Friday: 8:00 AM – 4:00 PM';
 @endphp
 
 @extends('layouts.app')
 
 @section('title', 'Admissions — God\'s Wisdom International Secondary School')
 @section('meta_description', $content['hero_lead'] ?? 'Apply for admission to God\'s Wisdom International Secondary School, Ozubulu.')
-@section('og_title', 'Admissions Open — GWISS 2026/2027 Session')
-@section('og_description', 'Join a community where academic excellence and moral character walk hand in hand. Apply online today.')
+@section('og_title', 'Admissions Open — GWISS ' . $session . ' Session')
+@section('og_description', 'Join a community where academic excellence and moral character walk hand in hand. Apply online or download the form today.')
 
 @push('styles')
 <style>
@@ -71,6 +93,7 @@
   transition:transform .2s, background .2s, color .2s, border-color .2s, box-shadow .2s;
 }
 .admissions-page .btn:active{ transform:translateY(1px); }
+.admissions-page .btn svg{ width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
 .admissions-page .btn-flame{ background:var(--flame); color:var(--navy-900); }
 .admissions-page .btn-flame:hover{ background:#ffa04f; box-shadow:0 10px 24px -10px rgba(245,138,46,.8); }
 .admissions-page .btn-ghost{ color:#fff; border-color:rgba(255,255,255,.5); }
@@ -138,6 +161,8 @@
 .tl-item:first-child .tl-num{ background:var(--crimson); }
 .tl-item h4{ font-size:1.25rem; padding-top:10px; }
 .tl-item p{ margin-top:6px; color:var(--muted); }
+.tl-item .tl-link{ display:inline-block; margin-top:8px; color:var(--crimson); font-weight:700; font-size:.94rem; text-decoration:underline; text-decoration-color:var(--flame); text-decoration-thickness:2px; text-underline-offset:4px; }
+.tl-item .tl-link:hover{ color:var(--crimson-700); }
 
 /* ---------- Requirements ---------- */
 .req-card{ background:#fff; border:1px solid var(--line); border-radius:24px; overflow:hidden;
@@ -154,28 +179,30 @@
   background:var(--navy); color:#fff; font-size:.76rem; font-weight:700; display:grid; place-items:center; }
 .req-col + .req-col .ticks li::before{ background:var(--crimson); }
 
-/* ---------- Fees ---------- */
-.fees-head{ max-width:640px; margin-bottom:clamp(28px,5vw,52px); }
-.fees-grid{ display:grid; gap:20px; }
-@media (min-width:900px){ .fees-grid{ grid-template-columns:repeat(3,1fr); align-items:stretch; } }
-.fee{ position:relative; display:flex; flex-direction:column; padding:clamp(26px,3.4vw,40px);
-  background:#fff; border:1px solid var(--line); border-radius:22px; }
-.fee.featured{ background:var(--navy); border-color:var(--navy); color:#D3DBE5; box-shadow:0 30px 60px -28px rgba(4,31,54,.6); }
-.fee.featured h4, .fee.featured .price{ color:#fff; }
-.fee .tag{ position:absolute; top:-13px; left:clamp(26px,3.4vw,40px); padding:5px 14px; border-radius:999px;
-  background:var(--flame); color:var(--navy-900); font-size:.8rem; font-weight:700; }
-.fee h4{ font-size:1.3rem; }
-.fee .desc{ margin-top:8px; font-size:.94rem; color:var(--muted); min-height:2.8em; }
-.fee.featured .desc, .fee.featured .per, .fee.featured li{ color:#C2CCD8; }
-.fee .price{ margin-top:22px; font:600 clamp(2rem,3.6vw,2.7rem)/1.1 var(--display); color:var(--navy); }
-.fee .per{ margin:4px 0 22px; font-size:.9rem; color:var(--muted); }
-.fee ul{ list-style:none; margin:0 0 24px; padding:0; display:grid; gap:10px; flex:1; }
-.fee li{ position:relative; padding-left:26px; font-size:.95rem; color:var(--muted); }
-.fee li::before{ content:'✓'; position:absolute; left:0; color:var(--crimson); font-weight:700; }
-.fee.featured li::before{ color:var(--flame); }
-.fee .note{ padding-top:16px; border-top:1px solid var(--line); font-size:.85rem; color:var(--muted); }
-.fee.featured .note{ border-color:rgba(255,255,255,.18); color:#AEBBCB; }
-.fees-note{ margin-top:30px; text-align:center; color:var(--muted); font-size:.92rem; }
+/* ---------- Why GWISS ---------- */
+.why-head{ display:grid; gap:18px 64px; align-items:end; margin-bottom:clamp(28px,5vw,52px); }
+@media (min-width:900px){ .why-head{ grid-template-columns:1.1fr 1fr; } }
+.why-head .sec-lead{ margin-top:0; }
+.why-grid{ display:grid; gap:18px; }
+@media (min-width:640px){ .why-grid{ grid-template-columns:repeat(2,1fr); } }
+@media (min-width:980px){ .why-grid{ grid-template-columns:repeat(3,1fr); } }
+.why-card{ position:relative; display:flex; flex-direction:column; gap:12px; padding:clamp(24px,3vw,34px); background:#fff;
+  border:1px solid var(--line); border-radius:22px; overflow:hidden; transition:transform .3s, box-shadow .3s, border-color .3s; }
+.why-card::after{ content:''; position:absolute; right:-40px; top:-40px; width:130px; height:130px; border-radius:50%;
+  background:radial-gradient(circle,rgba(245,138,46,.18),transparent 70%); transition:transform .4s; }
+@media (hover:hover){ .why-card:hover{ transform:translateY(-6px); border-color:var(--navy); box-shadow:0 28px 50px -28px rgba(4,31,54,.45); } .why-card:hover::after{ transform:scale(1.4); } }
+.why-ico{ width:52px; height:52px; border-radius:16px; background:var(--navy); color:var(--flame); display:grid; place-items:center; }
+.why-ico svg{ width:26px; height:26px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.why-card:nth-child(3n+2) .why-ico{ background:var(--crimson); color:#fff; }
+.why-card h3{ font-size:1.3rem; }
+.why-card p{ color:var(--muted); font-size:.96rem; }
+.why-help{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px 32px; margin-top:clamp(24px,4vw,40px);
+  padding:clamp(22px,3vw,32px) clamp(24px,3.4vw,40px); border-radius:22px; background:var(--navy); color:#D3DBE5; position:relative; overflow:hidden; }
+.why-help::before{ content:''; position:absolute; right:-60px; bottom:-90px; width:240px; height:240px; border-radius:50%; border:16px solid rgba(155,14,22,.6); }
+.why-help > *{ position:relative; }
+.why-help h3{ color:#fff; font-size:1.4rem; }
+.why-help p{ margin-top:6px; max-width:56ch; color:#C2CCD8; }
+.why-help .btn-row{ display:flex; gap:12px; flex-wrap:wrap; }
 
 /* ---------- Entrance exam ---------- */
 .exam{ background:var(--navy-900); color:#fff; }
@@ -210,6 +237,38 @@
 .faq-item.open .plus::after{ opacity:0; }
 .faq-a{ overflow:hidden; max-height:0; transition:max-height .35s ease; }
 .faq-a-inner{ padding:0 22px 22px; color:var(--muted); }
+
+/* ---------- Offline application (download form) ---------- */
+.offline-card{ display:grid; gap:0; background:#fff; border:1px solid var(--line); border-radius:24px; overflow:hidden;
+  box-shadow:0 20px 50px -30px rgba(4,31,54,.3); }
+@media (min-width:900px){ .offline-card{ grid-template-columns:5fr 7fr; } }
+.offline-intro{ padding:clamp(28px,4vw,48px); background:var(--navy); color:#D3DBE5; display:flex; flex-direction:column; gap:16px; justify-content:center; }
+.offline-intro .label{ color:var(--flame); margin-bottom:0; }
+.offline-intro h2{ color:#fff; font-size:clamp(1.6rem,3vw,2.3rem); }
+.offline-intro p{ color:#C2CCD8; }
+.offline-file{ display:flex; align-items:center; gap:14px; padding:14px 16px; margin-top:6px; border:1px solid rgba(255,255,255,.2); border-radius:14px; background:rgba(255,255,255,.06); }
+.offline-file .of-icon{ flex:0 0 44px; width:44px; height:44px; border-radius:10px; background:var(--crimson); color:#fff; display:grid; place-items:center; font:700 .8rem var(--body); letter-spacing:.04em; }
+.offline-file b{ display:block; color:#fff; font-size:.98rem; }
+.offline-file span{ font-size:.82rem; color:#AEBBCB; }
+.offline-intro .btn{ align-self:flex-start; margin-top:6px; }
+.offline-steps{ padding:clamp(28px,4vw,48px); }
+.offline-steps h3{ font-size:1.35rem; margin-bottom:20px; }
+.offline-steps ol{ list-style:none; counter-reset:of; margin:0; padding:0; display:grid; gap:16px; }
+.offline-steps li{ counter-increment:of; position:relative; padding-left:48px; color:var(--muted); }
+.offline-steps li::before{ content:counter(of); position:absolute; left:0; top:0; width:34px; height:34px; border-radius:50%; background:var(--navy); color:#fff; font:600 1rem var(--display); display:grid; place-items:center; }
+.offline-steps li b{ display:block; color:var(--navy); }
+.offline-where{ display:grid; gap:0; margin-top:26px; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+.offline-where div{ padding:12px 16px; border-top:1px solid var(--line); font-size:.92rem; }
+.offline-where div:first-child{ border-top:0; }
+.offline-where dt{ font-weight:700; color:var(--navy); }
+.offline-where dd{ margin:2px 0 0; color:var(--muted); overflow-wrap:anywhere; }
+.offline-where a{ color:var(--crimson); font-weight:600; }
+
+/* Compact download banner above the online form */
+.apply-offline{ position:relative; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px 24px;
+  margin-bottom:24px; padding:18px 22px; border-radius:16px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.2); color:#D3DBE5; }
+.apply-offline b{ display:block; color:#fff; font-size:1.02rem; }
+.apply-offline span{ font-size:.92rem; }
 
 /* ============================================================
    APPLICATION
@@ -290,6 +349,7 @@
 
 .info-note{ display:flex; gap:12px; padding:14px 16px; margin-bottom:18px; background:#F0F5FA; border-radius:12px; font-size:.92rem; color:var(--muted); }
 .info-note b{ color:var(--navy); }
+.info-note a{ color:var(--crimson); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
 .declaration{ padding:22px; margin-bottom:18px; background:var(--paper); border-radius:16px; }
 .declaration h4{ font-size:1.15rem; margin-bottom:10px; }
 .declaration p{ color:var(--muted); font-size:.94rem; margin-bottom:14px; }
@@ -357,13 +417,102 @@
 .cta p{ max-width:52ch; margin:16px auto 28px; color:#F6D5D8; }
 .cta .btn-row{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
 
+/* ============================================================
+   DESIGN REFINEMENTS
+   ============================================================ */
+.admissions-page{ scroll-behavior:smooth; }
+.admissions-page section[id]{ scroll-margin-top:calc(var(--nav-h,0px) + 64px); }
+.admissions-page .label{ display:inline-flex; align-items:center; gap:10px; text-transform:uppercase; letter-spacing:.14em; font-size:.78rem; }
+.admissions-page .label::before{ content:''; width:28px; height:2px; background:currentColor; border-radius:2px; }
+.admissions-page .cta .label{ justify-content:center; }
+
+/* Reveal on scroll (only when JS is on) */
+.admissions-page.js [data-reveal]{ opacity:0; transform:translateY(22px); transition:opacity .7s cubic-bezier(.22,.61,.36,1), transform .7s cubic-bezier(.22,.61,.36,1); transition-delay:var(--d,0ms); }
+.admissions-page.js [data-reveal].is-in{ opacity:1; transform:none; }
+
+/* Hero */
+.hero{ background:
+  radial-gradient(700px 420px at 85% 10%, rgba(245,138,46,.22), transparent 60%),
+  radial-gradient(600px 400px at 0% 100%, rgba(24,92,150,.45), transparent 60%), var(--navy); }
+.hero-bg-grid{ position:absolute; inset:0; z-index:1; pointer-events:none; opacity:.7;
+  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+  background-size:56px 56px; -webkit-mask-image:radial-gradient(ellipse at 70% 30%,#000,transparent 70%); mask-image:radial-gradient(ellipse at 70% 30%,#000,transparent 70%); }
+.hero h1{ max-width:14ch; letter-spacing:-.025em; }
+.hero-card{ position:relative; padding:clamp(22px,3vw,30px); border-radius:26px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.22);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 40px 80px -40px rgba(0,0,0,.7); animation:settle .9s cubic-bezier(.2,.7,.2,1) both; }
+.hero-card-top{ display:flex; align-items:center; gap:14px; padding-bottom:18px; margin-bottom:6px; border-bottom:1px solid rgba(255,255,255,.18); }
+.hero-card-top img{ width:56px; height:56px; object-fit:contain; flex:none; filter:drop-shadow(0 8px 14px rgba(0,0,0,.4)); }
+.hero-card-top b{ display:block; font:600 1.15rem var(--display); color:#fff; line-height:1.2; }
+.hero-card-top span{ font-size:.84rem; color:#C2CCD8; }
+.hero-card dl{ margin:0; }
+.hero-card dl div{ display:flex; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px solid rgba(255,255,255,.12); font-size:.92rem; }
+.hero-card dt{ color:#B9C5D3; }
+.hero-card dd{ margin:0; font-weight:700; color:#fff; text-align:right; }
+.hero-card .btn{ width:100%; margin-top:18px; }
+
+/* In-page navigation */
+.subnav{ position:sticky; top:var(--nav-h,0px); z-index:30; margin-top:28px; }
+.subnav-inner{ display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding:8px; border-radius:999px; background:rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border:1px solid var(--line); box-shadow:0 14px 34px -22px rgba(4,31,54,.5); }
+.subnav-inner::-webkit-scrollbar{ display:none; }
+.subnav a{ flex:none; padding:9px 18px; border-radius:999px; font-weight:600; font-size:.9rem; color:var(--navy); transition:background .2s, color .2s; }
+.subnav a:hover{ background:var(--paper); }
+.subnav a[aria-current="true"]{ background:var(--navy); color:#fff; }
+.subnav a.is-apply{ margin-left:auto; background:var(--crimson); color:#fff; }
+.subnav a.is-apply:hover{ background:var(--crimson-700); }
+
+/* Facts */
+.fact b{ background:linear-gradient(120deg,var(--crimson),#C4262E); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+
+/* Process: card timeline */
+.timeline::before{ display:none; }
+.tl-item{ padding:22px 26px 22px 88px; margin-bottom:14px; background:#fff; border:1px solid var(--line); border-radius:20px; transition:transform .3s, box-shadow .3s, border-color .3s; }
+.tl-item:last-child{ padding-bottom:22px; margin-bottom:0; }
+@media (hover:hover){ .tl-item:hover{ transform:translateX(6px); border-color:var(--navy); box-shadow:0 22px 44px -28px rgba(4,31,54,.45); } }
+.tl-num{ left:22px; top:22px; box-shadow:0 0 0 5px #EEF2F7; }
+.tl-item:first-child .tl-num{ box-shadow:0 0 0 5px var(--crimson-50); }
+.tl-item h4{ padding-top:2px; }
+.timeline{ counter-reset:none; }
+
+/* Requirements */
+.req-card{ border-radius:28px; }
+.req-col h3{ position:relative; padding-bottom:14px; }
+.req-col h3::after{ content:''; position:absolute; left:0; bottom:0; width:44px; height:3px; border-radius:3px; background:var(--flame); }
+
+/* Exam cards */
+.exam{ position:relative; overflow:hidden; }
+.exam::before{ content:''; position:absolute; right:-160px; top:-160px; width:420px; height:420px; border-radius:50%; border:18px solid rgba(155,14,22,.45); pointer-events:none; }
+.exam .container{ position:relative; }
+.exam-item{ transition:background .3s; }
+@media (hover:hover){ .exam-item:hover{ background:rgba(255,255,255,.05); } }
+
+/* Application */
+.apply-card{ position:relative; overflow:hidden; }
+.apply-card::before{ content:''; position:absolute; left:0; right:0; top:0; height:6px; background:linear-gradient(90deg,var(--crimson),var(--flame)); }
+.step-rail .step{ display:flex; flex-direction:column; align-items:flex-start; }
+.step-rail .step-dot{ display:grid; place-items:center; width:28px; height:28px; margin-bottom:8px; border-radius:50%; background:rgba(255,255,255,.14); color:#fff; font-size:.8rem; font-weight:700; transition:background .3s, color .3s; }
+.step-rail .step.active .step-dot{ background:#fff; color:var(--navy); }
+.step-rail .step.completed .step-dot{ background:var(--flame); color:var(--navy-900); }
+.step-rail .step.completed .step-label::before{ content:''; }
+.step-rail .step-label{ max-width:100%; }
+.receipt-head{ background:linear-gradient(135deg,var(--crimson),#B5121C); }
+
+/* Mobile apply bar */
+.apply-bar{ position:fixed; left:12px; right:12px; bottom:12px; z-index:45; display:none; align-items:center; justify-content:space-between; gap:12px;
+  padding:9px 9px 9px 20px; border-radius:999px; background:rgba(4,31,54,.95); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  color:#fff; font-weight:600; font-size:.9rem; box-shadow:0 18px 40px -12px rgba(0,0,0,.6); transform:translateY(150%); transition:transform .35s; }
+.apply-bar.show{ transform:none; }
+.apply-bar .btn{ min-height:42px; padding:8px 20px; }
+@media (max-width:700px){ .apply-bar{ display:flex; } .subnav{ margin-top:20px; } }
+
 @media (prefers-reduced-motion: reduce){
   .admissions-page *, .admissions-page *::before, .admissions-page *::after{ animation:none !important; transition:none !important; }
+  .admissions-page.js [data-reveal]{ opacity:1; transform:none; }
 }
 @media print{
-  .hero, .facts, .exam, .cta, .step-rail{ display:none !important; }
+  .hero, .facts, .subnav, .apply-bar, .exam, .cta, .step-rail, .apply-offline{ display:none !important; }
   .apply-wrap{ background:#fff; }
-  .apply-card, .receipt, .fee{ box-shadow:none !important; border:1px solid #ccc !important; }
+  .apply-card, .receipt{ box-shadow:none !important; border:1px solid #ccc !important; }
 }
 </style>
 @endpush
@@ -371,33 +520,55 @@
 
 @section('content')
 @php
+  $whyDefaults = [
+    ['Boarding that feels like home', 'Resident house parents, a steady daily routine and supervised evening study build independence and lifelong friendships.', 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6'],
+    ['Faith at the centre', 'Morning devotion, weekly chapel and Bible study shape character alongside academics.', 'M12 3v18M7 8h10'],
+    ['Two curricula, one community', 'A Nigerian programme for WAEC, NECO and JAMB, with an IGCSE pathway for global competence.', 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z M4 19.5V21h16'],
+    ['CBT-ready from day one', 'Timed online practice and instant analytics prepare every scholar for computer-based exams.', 'M3 5h18v12H3zM8 21h8M12 17v4'],
+    ['Mentors who know your child', 'Every scholar belongs to a house, and every house has a mentor who knows each student by name.', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-4 2.5-6 6-6s6 2 6 6M17 11a2.5 2.5 0 1 0 0-5M17 14c2.5 0 4 2 4 5'],
+    ['Values that last: GLIDE', 'Global citizenship, Leadership, Integrity, Discipline and Excellence guide every lesson and every day.', 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'],
+  ];
   $examIcons = [
     '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',
     '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
     '<path d="M3 20h18M6 20v-6M11 20V6M16 20v-9"/>',
   ];
+  $downloadIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>';
 @endphp
 <div class="admissions-page">
+<script>document.currentScript.parentElement.classList.add('js');</script>
 
   {{-- ============ HERO ============ --}}
   <section class="hero">
+    <div class="hero-bg-grid" aria-hidden="true"></div>
     <div class="container hero-grid">
       <div>
         <nav class="crumb" aria-label="Breadcrumb">
           <a href="{{ url('/') }}">Home</a><span>/</span><span>Admissions</span>
         </nav>
-        <p class="status"><span class="dot"></span>{{ $content['hero_status'] ?? '2026 / 2027 applications now open' }}</p>
+        <p class="status"><span class="dot"></span>{{ $content['hero_status'] ?? ($session . ' applications now open') }}</p>
         <h1>{{ $content['hero_heading'] ?? 'Begin Your Journey at GWISS.' }}</h1>
         <p class="lead">{{ $content['hero_lead'] ?? '' }}</p>
         <div class="hero-actions">
           <a href="#apply" class="btn btn-flame">{{ $content['hero_cta_primary'] ?? 'Start application' }}</a>
+          <a href="{{ $formUrl }}" class="btn btn-ghost" download>{!! $downloadIcon !!} {{ $content['hero_cta_download'] ?? 'Download form (Word)' }}</a>
           <a href="#requirements" class="btn btn-ghost">{{ $content['hero_cta_secondary'] ?? 'See requirements' }}</a>
         </div>
       </div>
-      <div class="hero-badge" aria-hidden="true">
-        <img src="{{ asset('images/gwiss-logo.png') }}" alt="">
-      </div>
+      <aside class="hero-card" aria-label="Admission at a glance">
+        <div class="hero-card-top">
+          <img src="{{ asset('images/gwiss-logo.png') }}" alt="" onerror="this.remove()">
+          <div><b>Admission at a glance</b><span>{{ $session }} session</span></div>
+        </div>
+        <dl>
+          <div><dt>Classes open</dt><dd>{{ $content['glance_classes'] ?? 'JSS 1 – SSS 1' }}</dd></div>
+          <div><dt>Entrance exam</dt><dd>{{ $content['glance_exam'] ?? 'CBT, scheduled Saturdays' }}</dd></div>
+          <div><dt>Boarding</dt><dd>{{ $content['glance_boarding'] ?? 'Day, full or weekly' }}</dd></div>
+          <div><dt>Apply</dt><dd>{{ $content['glance_apply'] ?? 'Online or on paper' }}</dd></div>
+        </dl>
+        <a href="#apply" class="btn btn-flame">Start application</a>
+      </aside>
     </div>
   </section>
 
@@ -405,7 +576,7 @@
   <section class="facts" aria-label="Quick facts">
     <div class="container">
       <div class="facts-card">
-        <div class="fact"><b>{{ $content['fact_session_value'] ?? '2026' }}</b><span>{{ $content['fact_session_label'] ?? 'Session opens' }}</span></div>
+        <div class="fact"><b>{{ $content['fact_session_value'] ?? $sessionStart }}</b><span>{{ $content['fact_session_label'] ?? 'Session opens' }}</span></div>
         <div class="fact"><b>{{ $content['fact_steps_value'] ?? '5' }}</b><span>{{ $content['fact_steps_label'] ?? 'Simple steps' }}</span></div>
         <div class="fact"><b>{{ $content['fact_response_value'] ?? '48h' }}</b><span>{{ $content['fact_response_label'] ?? 'Response time' }}</span></div>
         <div class="fact"><b>{{ $content['fact_online_value'] ?? '100' }}</b><span>{{ $content['fact_online_label'] ?? '% online process' }}</span></div>
@@ -413,21 +584,43 @@
     </div>
   </section>
 
+  {{-- ============ IN-PAGE NAV ============ --}}
+  <nav class="subnav" aria-label="On this page">
+    <div class="container">
+      <div class="subnav-inner" id="subnav">
+        <a href="#process" data-target="process">Process</a>
+        <a href="#requirements" data-target="requirements">Requirements</a>
+        <a href="#why" data-target="why">Why GWISS</a>
+        <a href="#exam" data-target="exam">Entrance exam</a>
+        <a href="#faq" data-target="faq">FAQ</a>
+        <a href="#offline" data-target="offline">Offline form</a>
+        <a href="#apply" data-target="apply" class="is-apply">Apply</a>
+      </div>
+    </div>
+  </nav>
+
   {{-- ============ PROCESS ============ --}}
   <section class="section" id="process">
     <div class="container split">
       <div class="sticky">
         <span class="label">{{ $content['process_eyebrow'] ?? 'How it works' }}</span>
         <h2 class="sec-title">{{ $content['process_heading'] ?? 'Five steps to enrolment.' }}</h2>
-        <p class="sec-lead">{{ $content['process_lead'] ?? '' }}</p>
+        <p class="sec-lead">{{ $content['process_lead'] ?? 'Five steps from application to enrolment. We can\'t wait to welcome you into the GWISS family.' }}</p>
         <a href="#apply" class="btn btn-navy" style="margin-top:28px;">Start application</a>
       </div>
       <ol class="timeline">
         @for($i = 1; $i <= 5; $i++)
-          <li class="tl-item">
+          @php
+            $stepTitle = ($content["process_step_{$i}_title"] ?? '') ?: $defaultSteps[$i - 1][0];
+            $stepBody  = ($content["process_step_{$i}_body"] ?? '') ?: $defaultSteps[$i - 1][1];
+          @endphp
+          <li class="tl-item" data-reveal>
             <span class="tl-num">{{ $i }}</span>
-            <h4>{{ $content["process_step_{$i}_title"] ?? "Step {$i}" }}</h4>
-            <p>{{ $content["process_step_{$i}_body"] ?? '' }}</p>
+            <h4>{{ $stepTitle }}</h4>
+            <p>{{ $stepBody }}</p>
+            @if($i === 1)
+              <a href="{{ $formUrl }}" class="tl-link" download>Prefer offline? Download the form</a>
+            @endif
           </li>
         @endfor
       </ol>
@@ -465,46 +658,38 @@
     </div>
   </section>
 
-  {{-- ============ FEES ============ --}}
-  <section class="section" id="fees">
+  {{-- ============ WHY GWISS (replaces the fees section) ============ --}}
+  <section class="section" id="why">
     <div class="container">
-      <div class="fees-head">
-        <span class="label">{{ $content['fees_eyebrow'] ?? 'School fees' }}</span>
-        <h2 class="sec-title">{{ $content['fees_heading'] ?? 'Transparent, all-inclusive pricing.' }}</h2>
-        <p class="sec-lead">{{ $content['fees_lead'] ?? '' }}</p>
+      <div class="why-head" data-reveal>
+        <div>
+          <span class="label">{{ $content['why_eyebrow'] ?? 'Why GWISS' }}</span>
+          <h2 class="sec-title">{{ $content['why_heading'] ?? 'Where excellence meets character.' }}</h2>
+        </div>
+        <p class="sec-lead">{{ $content['why_lead'] ?? 'Six reasons families trust God\'s Wisdom International Secondary School with their children\'s future.' }}</p>
       </div>
-      <div class="fees-grid">
-        <div class="fee">
-          <h4>{{ $content['fee_day_title'] ?? 'Day student' }}</h4>
-          <p class="desc">{{ $content['fee_day_desc'] ?? '' }}</p>
-          <div class="price">{{ $content['fee_day_price'] ?? '₦___' }}</div>
-          <div class="per">{{ $content['fee_day_per'] ?? 'Per term' }}</div>
-          <ul>@foreach($lines($content['fee_day_features'] ?? '') as $f)<li>{{ $f }}</li>@endforeach</ul>
-          <p class="note">{{ $content['fee_day_note'] ?? '' }}</p>
-        </div>
 
-        <div class="fee featured">
-          <span class="tag">{{ $content['fee_full_tag'] ?? 'Most popular' }}</span>
-          <h4>{{ $content['fee_full_title'] ?? 'Boarding — full' }}</h4>
-          <p class="desc">{{ $content['fee_full_desc'] ?? '' }}</p>
-          <div class="price">{{ $content['fee_full_price'] ?? '₦___' }}</div>
-          <div class="per">{{ $content['fee_full_per'] ?? 'Per term' }}</div>
-          <ul>@foreach($lines($content['fee_full_features'] ?? '') as $f)<li>{{ $f }}</li>@endforeach</ul>
-          <p class="note">{{ $content['fee_full_note'] ?? '' }}</p>
-        </div>
+      <div class="why-grid">
+        @foreach($whyDefaults as $n => [$wTitle, $wBody, $wIcon])
+          @php $i = $n + 1; @endphp
+          <article class="why-card" data-reveal>
+            <span class="why-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $wIcon }}"/></svg></span>
+            <h3>{{ ($content["why_{$i}_title"] ?? '') ?: $wTitle }}</h3>
+            <p>{{ ($content["why_{$i}_body"] ?? '') ?: $wBody }}</p>
+          </article>
+        @endforeach
+      </div>
 
-        <div class="fee">
-          <h4>{{ $content['fee_weekly_title'] ?? 'Boarding — weekly' }}</h4>
-          <p class="desc">{{ $content['fee_weekly_desc'] ?? '' }}</p>
-          <div class="price">{{ $content['fee_weekly_price'] ?? '₦___' }}</div>
-          <div class="per">{{ $content['fee_weekly_per'] ?? 'Per term' }}</div>
-          <ul>@foreach($lines($content['fee_weekly_features'] ?? '') as $f)<li>{{ $f }}</li>@endforeach</ul>
-          <p class="note">{{ $content['fee_weekly_note'] ?? '' }}</p>
+      <div class="why-help" data-reveal>
+        <div>
+          <h3>{{ $content['why_help_heading'] ?? 'Questions about school fees?' }}</h3>
+          <p>{{ $content['why_help_body'] ?? 'Our admissions team will share the current fee schedule for day, full boarding and weekly boarding, and help you choose what suits your family.' }}</p>
+        </div>
+        <div class="btn-row">
+          <a href="{{ url('/contact') }}" class="btn btn-flame">Ask admissions</a>
+          <a href="{{ $formUrl }}" class="btn btn-ghost" download>{!! $downloadIcon !!} Download form</a>
         </div>
       </div>
-      @if(!empty($content['fees_note']))
-        <p class="fees-note">{{ $content['fees_note'] }}</p>
-      @endif
     </div>
   </section>
 
@@ -549,6 +734,43 @@
             </div>
           @endif
         @endfor
+      </div>
+    </div>
+  </section>
+
+  {{-- ============ OFFLINE APPLICATION (DOWNLOAD FORM) ============ --}}
+  <section class="section" id="offline">
+    <div class="container">
+      <div class="offline-card">
+        <div class="offline-intro">
+          <span class="label">{{ $content['offline_eyebrow'] ?? 'Offline application' }}</span>
+          <h2>{{ $content['offline_heading'] ?? 'No internet? Apply on paper.' }}</h2>
+          <p>{{ $content['offline_lead'] ?? 'Download the admission form, fill it in at your convenience and bring it to the school with the required documents.' }}</p>
+          <div class="offline-file">
+            <span class="of-icon" aria-hidden="true">DOC</span>
+            <span>
+              <b>{{ $content['offline_file_name'] ?? 'GWISS Admission Form' }}</b>
+              <span>{{ $session }} session · Word document (.docx)</span>
+            </span>
+          </div>
+          <a href="{{ $formUrl }}" class="btn btn-flame" download>{!! $downloadIcon !!} {{ $content['offline_cta'] ?? 'Download admission form' }}</a>
+        </div>
+
+        <div class="offline-steps">
+          <h3>{{ $content['offline_steps_heading'] ?? 'How to apply offline' }}</h3>
+          <ol>
+            <li><b>Download the form</b>Save the Word file to your phone or computer. It opens in Microsoft Word, Google Docs or WPS Office.</li>
+            <li><b>Fill it in</b>Type your answers into the file, or print it on A4 and write in block letters with black or blue ink. Complete every section and sign the declaration.</li>
+            <li><b>Attach your documents</b>Add the documents listed under requirements, such as a birth certificate or age declaration, passport photographs, and the last report card.</li>
+            <li><b>Submit it</b>Bring the printed form to the school admissions office, or email the completed file (or a scan) to us.</li>
+          </ol>
+
+          <dl class="offline-where">
+            <div><dt>Admissions office</dt><dd>{{ $offlineAddress }}</dd></div>
+            <div><dt>Email the completed form</dt><dd><a href="mailto:{{ $offlineEmail }}">{{ $offlineEmail }}</a></dd></div>
+            <div><dt>Office hours</dt><dd>{{ $offlineHours }}</dd></div>
+          </dl>
+        </div>
       </div>
     </div>
   </section>
@@ -598,6 +820,14 @@
 
       @else
         {{-- ============ MULTI-STEP FORM ============ --}}
+        <div class="apply-offline">
+          <div>
+            <b>Prefer to fill the form offline?</b>
+            <span>Download the form, fill it in on your device or by hand, and bring it to the school.</span>
+          </div>
+          <a href="{{ $formUrl }}" class="btn btn-flame" download>{!! $downloadIcon !!} Download form (Word)</a>
+        </div>
+
         @if($errors->any())
           <div class="apply-errors" role="alert">
             <b>Please correct the following:</b>
@@ -664,6 +894,11 @@
                   <div class="field">
                     <label>Residential address <span class="req">*</span></label>
                     <input type="text" name="guardian_address" value="{{ old('guardian_address') }}" required maxlength="200" autocomplete="street-address">
+                  </div>
+
+                  <div class="info-note">
+                    <span>📄</span>
+                    <span><b>Prefer paper?</b> <a href="{{ $formUrl }}" download>Download the form</a>, fill it in and bring it to the school.</span>
                   </div>
 
                   <div class="form-nav">
@@ -914,6 +1149,11 @@
     </div>
   </section>
 
+<div class="apply-bar" id="applyBar">
+  <span>Admissions open · {{ $session }}</span>
+  <a href="#apply" class="btn btn-flame">Apply now</a>
+</div>
+
 </div>
 @endsection
 
@@ -921,6 +1161,64 @@
 <script>
 (function () {
   'use strict';
+
+  var root = document.querySelector('.admissions-page');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var hasIO = 'IntersectionObserver' in window;
+
+  /* ---------------- Reveal on scroll ---------------- */
+  var reveals = Array.prototype.slice.call(root.querySelectorAll('[data-reveal]'));
+  var seen = new Map();
+  reveals.forEach(function (el) {
+    var n = seen.get(el.parentElement) || 0;
+    el.style.setProperty('--d', Math.min(n, 5) * 70 + 'ms');
+    seen.set(el.parentElement, n + 1);
+  });
+  if (hasIO && !reduced) {
+    var revealIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) { entry.target.classList.add('is-in'); revealIO.unobserve(entry.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    reveals.forEach(function (el) { revealIO.observe(el); });
+  } else {
+    reveals.forEach(function (el) { el.classList.add('is-in'); });
+  }
+
+  /* ---------------- In-page nav highlight ---------------- */
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('#subnav a'));
+  if (hasIO) {
+    var spyIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        navLinks.forEach(function (link) {
+          if (link.dataset.target === entry.target.id) {
+            link.setAttribute('aria-current', 'true');
+            var bar = link.parentElement;
+            if (bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: link.offsetLeft - 16, behavior: 'smooth' });
+          } else { link.removeAttribute('aria-current'); }
+        });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    navLinks.forEach(function (link) { var el = document.getElementById(link.dataset.target); if (el) spyIO.observe(el); });
+  }
+
+  /* ---------------- Mobile apply bar ---------------- */
+  var applyBar = document.getElementById('applyBar');
+  var applySection = document.getElementById('apply');
+  var heroEl = document.querySelector('.hero');
+  var applyVisible = false;
+  function toggleBar() {
+    if (!applyBar || !heroEl) return;
+    applyBar.classList.toggle('show', window.scrollY > heroEl.offsetHeight && !applyVisible);
+  }
+  if (applyBar && hasIO && applySection) {
+    new IntersectionObserver(function (entries) {
+      applyVisible = entries[0].isIntersecting; toggleBar();
+    }).observe(applySection);
+  }
+  window.addEventListener('scroll', toggleBar, { passive: true });
+  toggleBar();
 
   /* ---------------- FAQ accordion ---------------- */
   document.querySelectorAll('.faq-q').forEach(function (btn) {

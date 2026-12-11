@@ -8,10 +8,12 @@ use App\Models\Assignment;
 use App\Models\Attendance;
 use App\Models\SchoolClass;
 use App\Models\Score;
-use App\Models\Student;
+use App\Models\Timetable;
+use App\Models\VideoResource;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class StaffDashboardController extends Controller
@@ -35,17 +37,21 @@ class StaffDashboardController extends Controller
         $scores      = $this->safe(fn () => $this->scores($staff), $this->emptyScores());
         $assignments = $this->safe(fn () => $this->assignments($staff), $this->emptyAssignments());
         $perClass    = $this->safe(fn () => $this->studentsPerClass($scope), $this->emptyPerClass());
+        $resources   = $this->safe(fn () => $this->resources($user), $this->emptyResources());
+        $classList   = $this->safe(fn () => $this->classList($scope), []);
 
         return view('dashboard.staff.index', [
             'user'          => $user,
             'staff'         => $staff,
-            'stats'         => $this->buildStats($staff, $scope, $attendance, $scores, $assignments, $perClass),
+            'stats'         => $this->buildStats($staff, $scope, $attendance, $scores, $assignments, $perClass, $resources),
             'charts'        => [
                 'attendance'  => $attendance,
                 'scores'      => $scores,
                 'assignments' => $assignments,
                 'classes'     => $perClass,
             ],
+            'classList'     => $classList,
+            'resources'     => $resources,
             'upcoming'      => $this->safe(fn () => $this->upcoming($staff), []),
             'announcements' => $this->safe(fn () => $this->announcements(), []),
         ]);
@@ -54,16 +60,18 @@ class StaffDashboardController extends Controller
     /* ============================================================
        KPI STATS
        ============================================================ */
-    protected function buildStats($staff, array $scope, array $att, array $scores, array $asg, array $perClass): array
+    protected function buildStats($staff, array $scope, array $att, array $scores, array $asg, array $perClass, array $res): array
     {
         $classCount   = $scope['ids']->count();
         $studentCount = $perClass['total'];
 
-        // New students this month
+        // New students enrolled in this staff member's classes this month
         $newStudents = null;
-        if ($classCount && $scope['studentCol'] && Schema::hasColumn($scope['studentTable'], 'created_at')) {
-            $newStudents = $this->safe(fn () => Student::whereIn($scope['studentCol'], $scope['ids'])
-                ->where('created_at', '>=', now(self::TZ)->startOfMonth())->count(), null);
+        if ($classCount) {
+            $newStudents = $this->safe(fn () => DB::table('class_student')
+                ->whereIn('school_class_id', $scope['ids'])
+                ->where('created_at', '>=', now(self::TZ)->startOfMonth())
+                ->distinct()->count('user_id'), null);
         }
 
         $pendingScores = $scores['pending'];
@@ -79,8 +87,10 @@ class StaffDashboardController extends Controller
             // KPI values
             'classes'        => $classCount,
             'students'       => $studentCount,
+            'subjects'       => $scope['subjectCount'],
             'pending_scores' => $pendingScores,
             'to_mark'        => $asg['to_mark'] + $asg['overdue'],
+            'resources'      => $res['total'],
 
             // Small chips on each card (null = hidden)
             'trends' => [
@@ -96,44 +106,113 @@ class StaffDashboardController extends Controller
                 'to_mark' => $asg['total'] > 0
                     ? ['text' => $asg['overdue'] > 0 ? $asg['overdue'] . ' overdue' : 'On track', 'dir' => $asg['overdue'] > 0 ? 'down' : 'up']
                     : null,
+                'resources' => $res['total'] > 0
+                    ? ['text' => $res['pending'] > 0 ? $res['pending'] . ' pending' : $res['approved'] . ' approved', 'dir' => $res['pending'] > 0 ? '' : 'up']
+                    : null,
             ],
 
-            // Progress rings (0–100)
+            // Progress rings (0–100). A key left out here shows no ring.
             'rings' => [
                 'classes'        => $classCount ? (int) round(100 * min($att['taken_today'], $classCount) / $classCount) : 0,
                 'students'       => (int) round($att['rate'] ?? 0),
                 'pending_scores' => $scoresTotal ? (int) round(100 * $scores['entered'] / $scoresTotal) : 0,
                 'to_mark'        => $asg['total'] ? (int) round(100 * $asg['graded'] / $asg['total']) : 0,
+                'resources'      => $res['total'] ? (int) round(100 * $res['approved'] / $res['total']) : 0,
             ],
         ];
     }
 
     /* ============================================================
-       SCOPE: classes owned by this staff member
+       SCOPE: classes assigned to this staff member
+       Sources:
+         - staff_classes pivot  (user_id -> school_class_id + subject)
+         - timetables           (staff_id -> school_class_id)
        ============================================================ */
     private function scope($staff): array
     {
-        $classTable = (new SchoolClass)->getTable();
-        $ownerCol   = $this->firstColumn($classTable, ['staff_id', 'form_teacher_id', 'class_teacher_id', 'teacher_id']);
-        $nameCol    = $this->firstColumn($classTable, ['name', 'class_name', 'title']);
+        $user = $staff->user ?? Auth::user();
 
-        $classes = $ownerCol ? SchoolClass::where($ownerCol, $staff->id)->get() : collect();
+        $pivot = Schema::hasTable('staff_classes')
+            ? DB::table('staff_classes')->where('user_id', $user->id)->get(['school_class_id', 'subject'])
+            : collect();
 
-        $studentTable = (new Student)->getTable();
+        $ttIds = Schema::hasTable('timetables')
+            ? Timetable::where('staff_id', $staff->id)->pluck('school_class_id')
+            : collect();
+
+        $ids = $pivot->pluck('school_class_id')->merge($ttIds)->filter()->unique()->values();
+
+        $classes = SchoolClass::whereIn('id', $ids)
+            ->withCount('students')
+            ->orderBy('name')
+            ->get();
+
+        $subjectsByClass = $pivot->groupBy('school_class_id')
+            ->map(fn ($rows) => $rows->pluck('subject')->filter()->unique()->values()->all());
 
         return [
-            'classes'      => $classes,
-            'ids'          => $classes->pluck('id'),
-            'nameCol'      => $nameCol,
-            'studentTable' => $studentTable,
-            'studentCol'   => $this->firstColumn($studentTable, ['school_class_id', 'class_id']),
+            'classes'         => $classes,
+            'ids'             => $ids,
+            'subjectsByClass' => $subjectsByClass,
+            'subjectCount'    => $pivot->pluck('subject')->filter()->unique()->count(),
         ];
     }
 
     private function emptyScope(): array
     {
-        return ['classes' => collect(), 'ids' => collect(), 'nameCol' => null,
-                'studentTable' => (new Student)->getTable(), 'studentCol' => null];
+        return [
+            'classes'         => collect(),
+            'ids'             => collect(),
+            'subjectsByClass' => collect(),
+            'subjectCount'    => 0,
+        ];
+    }
+
+    /* ============================================================
+       CLASS LIST: name, level, student count, subjects taught
+       ============================================================ */
+    private function classList(array $scope): array
+    {
+        return $scope['classes']->map(fn ($c) => [
+            'name'     => (string) $c->name,
+            'level'    => $c->level,
+            'students' => (int) $c->students_count,
+            'subjects' => $scope['subjectsByClass'][$c->id] ?? [],
+        ])->all();
+    }
+
+    /* ============================================================
+       RESOURCES: video resources uploaded by this staff member
+       ============================================================ */
+    private function resources($user): array
+    {
+        if (! class_exists(VideoResource::class) || ! Schema::hasTable((new VideoResource)->getTable())) {
+            return $this->emptyResources();
+        }
+
+        $base = VideoResource::where('user_id', $user->id);
+
+        $byStatus = (clone $base)->selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status');
+
+        return [
+            'total'    => (int) $byStatus->sum(),
+            'approved' => (int) ($byStatus['approved'] ?? 0),
+            'pending'  => (int) ($byStatus['pending'] ?? 0),
+            'rejected' => (int) ($byStatus['rejected'] ?? 0),
+            'views'    => (int) (clone $base)->sum('views'),
+            'likes'    => (int) (clone $base)->sum('likes'),
+            'recent'   => (clone $base)->latest()->take(5)->get()->map(fn ($r) => [
+                'title'  => (string) $r->title,
+                'status' => (string) $r->status,
+                'views'  => (int) $r->views,
+            ])->all(),
+        ];
+    }
+
+    private function emptyResources(): array
+    {
+        return ['total' => 0, 'approved' => 0, 'pending' => 0, 'rejected' => 0,
+                'views' => 0, 'likes' => 0, 'recent' => []];
     }
 
     /* ============================================================
@@ -328,31 +407,23 @@ class StaffDashboardController extends Controller
     }
 
     /* ============================================================
-       CHART: students per class
+       CHART: students per class (from class_student pivot)
        ============================================================ */
     private function studentsPerClass(array $scope): array
     {
-        $empty = $this->emptyPerClass();
-        if ($scope['ids']->isEmpty() || ! $scope['studentCol']) {
-            return $empty;
+        if ($scope['classes']->isEmpty()) {
+            return $this->emptyPerClass();
         }
 
-        $col    = $scope['studentCol'];
-        $counts = Student::whereIn($col, $scope['ids'])
-            ->selectRaw("{$col} as cid, COUNT(*) as c")->groupBy($col)->pluck('c', 'cid');
+        $labels = $scope['classes']->pluck('name')->map(fn ($n) => (string) $n)->all();
+        $data   = $scope['classes']->pluck('students_count')->map(fn ($c) => (int) $c)->all();
+        $total  = array_sum($data);
 
-        $labels = $data = [];
-        foreach ($scope['classes'] as $class) {
-            $labels[] = $scope['nameCol'] ? (string) $class->{$scope['nameCol']} : 'Class ' . $class->id;
-            $data[]   = (int) ($counts[$class->id] ?? 0);
-        }
-
-        $total   = array_sum($data);
         $insight = 'No students are enrolled in your classes yet.';
         if ($total > 0) {
             $max     = max($data);
             $largest = $labels[array_search($max, $data, true)];
-            $insight = "{$total} students across " . count($labels) . ' classes · largest: ' . $largest . " ({$max}).";
+            $insight = "{$total} students across " . count($labels) . " classes · largest: {$largest} ({$max}).";
         }
 
         return ['has' => $total > 0, 'labels' => $labels, 'data' => $data, 'total' => $total, 'insight' => $insight];

@@ -90,28 +90,28 @@
     {{-- Table --}}
     <div class="panel">
       <form method="GET" action="{{ route('portal.admin.scores') }}" class="toolbar">
-        <select name="class" onchange="this.form.submit()">
+        <select name="class" onchange="this.form.submit()" aria-label="Class">
           <option value="">All classes</option>
           @foreach($classes as $c)
             <option value="{{ $c->id }}" @selected($class == $c->id)>{{ $c->name }}</option>
           @endforeach
         </select>
 
-        <select name="term" onchange="this.form.submit()">
+        <select name="term" onchange="this.form.submit()" aria-label="Term">
           <option value="">All terms</option>
           @foreach($terms as $t)
             <option value="{{ $t }}" @selected($term === $t)>{{ $t }}</option>
           @endforeach
         </select>
 
-        <select name="session" onchange="this.form.submit()">
+        <select name="session" onchange="this.form.submit()" aria-label="Session">
           <option value="">All sessions</option>
           @foreach($sessions as $s)
             <option value="{{ $s }}" @selected($session === $s)>{{ $s }}</option>
           @endforeach
         </select>
 
-        <select name="subject" onchange="this.form.submit()">
+        <select name="subject" onchange="this.form.submit()" aria-label="Subject">
           <option value="">All subjects</option>
           @foreach($subjects as $sub)
             <option value="{{ $sub }}" @selected($subject === $sub)>{{ $sub }}</option>
@@ -137,19 +137,20 @@
         <tbody>
           @forelse($scores as $score)
             @php
-              $total = (float) ($score->total ?? 0);
-              $tone  = $total >= 75 ? 'a' : ($total >= 60 ? 'b' : ($total >= 50 ? 'c' : ($total >= 40 ? 'd' : 'f')));
-              $student = $score->student;
-              $cls = $student?->studentRecord?->class_level ?? '—';
+              $total   = (float) ($score->total ?? 0);
+              $tone    = $total >= 75 ? 'a' : ($total >= 60 ? 'b' : ($total >= 50 ? 'c' : ($total >= 40 ? 'd' : 'f')));
+              // scores.student_id is a students.id, so use the student profile.
+              $profile = $score->studentProfile;
+              $cls     = $score->schoolClass?->name ?? $profile?->class_level ?? '—';
             @endphp
             <tr>
               <td class="c-name">
-                <span class="main-line">{{ $student?->name ?? 'Unknown' }}</span>
-                <span class="sub-line">{{ $student?->email ?? '' }}</span>
+                <span class="main-line">{{ $profile?->full_name ?: 'Unknown student' }}</span>
+                <span class="sub-line">{{ $profile?->admission_number ?: ($profile?->user?->email ?? '') }}</span>
               </td>
               <td data-label="Class"><span class="mono">{{ $cls }}</span></td>
               <td data-label="Subject">{{ $score->subject }}</td>
-              <td data-label="Term / Session">{{ $score->term }} · {{ $score->session }}</td>
+              <td data-label="Term / Session">{{ $score->term }}, {{ $score->session }}</td>
               <td data-label="Score">
                 <span class="score-chip score-{{ $tone }}">{{ rtrim(rtrim(number_format($total, 2), '0'), '.') }}</span>
               </td>
@@ -169,8 +170,8 @@
       </table>
 
       @if($scores->hasPages())
-        <nav class="pager">
-          <span>Showing {{ $scores->firstItem() }}–{{ $scores->lastItem() }} of {{ $scores->total() }}</span>
+        <nav class="pager" aria-label="Pagination">
+          <span>Showing {{ $scores->firstItem() }} to {{ $scores->lastItem() }} of {{ $scores->total() }}</span>
           <div>
             <a class="btn btn-ghost btn-sm {{ $scores->onFirstPage() ? 'off' : '' }}" href="{{ $scores->previousPageUrl() ?? '#' }}">Previous</a>
             <span>Page {{ $scores->currentPage() }} of {{ $scores->lastPage() }}</span>

@@ -14,7 +14,7 @@
     border:3px solid rgba(201,162,39,.55);background:rgba(255,255,255,.08);
     display:grid;place-items:center;color:#fff;font-family:var(--head);font-size:1.6rem;
   }
-  .prof-avatar img{width:100%;height:100%;object-fit:cover}
+  .prof-avatar img{width:100%;height:100%;object-fit:cover;object-position:center top}
   .prof-hero h1{margin:0 0 4px;font-family:var(--head);font-size:clamp(1.4rem,2.8vw,1.9rem)}
   .prof-hero p{margin:0;color:rgba(247,241,227,.85);font-size:.9rem}
   .prof-hero .meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:.78rem;color:rgba(247,241,227,.7)}
@@ -63,21 +63,23 @@
     width:64px;height:64px;border-radius:50%;overflow:hidden;flex:none;
     background:var(--bg-tint);display:grid;place-items:center;color:var(--muted);border:1px solid var(--line);
   }
-  .photo-row .preview img{width:100%;height:100%;object-fit:cover}
+  .photo-row .preview img{width:100%;height:100%;object-fit:cover;object-position:center top}
 </style>
 @endpush
 
 @section('content')
   @php
-    $initials = strtoupper(substr($student->first_name ?? 'S', 0, 1) . substr($student->last_name ?? '', 0, 1));
+    // Same accessors the dashboard uses (App\Models\Student)
+    $initials = $student->initials;
+    $photoUrl = $student->photo_url;
   @endphp
 
   <section class="prof-hero">
     <div class="prof-avatar">
-      @if($student->photo)
-        <img src="{{ Storage::disk('public')->url($student->photo) }}" alt="{{ $student->full_name }}">
+      @if($photoUrl)
+        <img src="{{ $photoUrl }}" alt="{{ $student->full_name }}" data-initials="{{ $initials }}" onerror="this.replaceWith(this.dataset.initials)">
       @else
-        {{ $initials ?: 'S' }}
+        {{ $initials }}
       @endif
     </div>
     <div>
@@ -152,10 +154,10 @@
             <label>Profile photo</label>
             <div class="photo-row">
               <div class="preview">
-                @if($student->photo)
-                  <img src="{{ Storage::disk('public')->url($student->photo) }}" alt="Photo">
+                @if($photoUrl)
+                  <img src="{{ $photoUrl }}" alt="Current photo" data-initials="{{ $initials }}" onerror="this.replaceWith(this.dataset.initials)">
                 @else
-                  {{ $initials ?: 'S' }}
+                  {{ $initials }}
                 @endif
               </div>
               <input type="file" name="photo" accept="image/*">

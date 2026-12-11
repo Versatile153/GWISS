@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Staff;
 
+use App\Exports\ResultTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Imports\StaffResultsImport;
 use App\Models\Announcement;
@@ -11,7 +12,6 @@ use App\Models\LessonPlan;
 use App\Models\SchoolClass;
 use App\Models\Score;
 use App\Models\Subject;
-use App\Support\ResultsTemplateBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -255,23 +255,42 @@ class StaffController extends Controller
     // ==========================================
     public function scores(Request $request)
     {
-        $classes = $this->getMyClasses();
+        $classes       = $this->getMyClasses();
         $selectedClass = $this->resolveSelectedClass($request);
-        $subject = $request->query('subject', '');
-        $term = $request->query('term', $this->currentTerm());
-        $session = $request->query('session', $this->currentSession());
+        $subject       = $request->query('subject', '');
+        $term          = $request->query('term', $this->currentTerm());
+        $session       = $request->query('session', $this->currentSession());
 
-        $students = [];
-        $scores = [];
+        $students          = [];
+        $scores            = [];
         $availableSubjects = collect();
 
         if ($selectedClass) {
             $students = $this->getClassStudents($selectedClass);
 
-            $classModel = $classes->firstWhere('id', $selectedClass);
+            // 1) Subjects linked to this class
+            $classModel = $classes->firstWhere('id', $selectedClass)
+                ?? SchoolClass::find($selectedClass);
+
             if ($classModel) {
                 $availableSubjects = $classModel->subjects()->orderBy('name')->pluck('name');
             }
+
+            // 2) Subjects already scored in this class
+            if ($availableSubjects->isEmpty()) {
+                $availableSubjects = Score::where('school_class_id', $selectedClass)
+                    ->whereNotNull('subject')
+                    ->distinct()
+                    ->orderBy('subject')
+                    ->pluck('subject');
+            }
+
+            // 3) Last resort: every subject in the school
+            if ($availableSubjects->isEmpty()) {
+                $availableSubjects = Subject::orderBy('name')->pluck('name');
+            }
+
+            $availableSubjects = $availableSubjects->filter()->unique()->values();
 
             if ($subject) {
                 $scores = Score::where('school_class_id', $selectedClass)
@@ -285,14 +304,8 @@ class StaffController extends Controller
         }
 
         return view('staff.scores.index', compact(
-            'classes',
-            'selectedClass',
-            'subject',
-            'term',
-            'session',
-            'students',
-            'scores',
-            'availableSubjects'
+            'classes', 'selectedClass', 'subject', 'term', 'session',
+            'students', 'scores', 'availableSubjects'
         ));
     }
 
@@ -355,16 +368,13 @@ class StaffController extends Controller
     // ==========================================
     // 6. RESULTS TAB
     // ==========================================
-       // ==========================================
-    // 6. RESULTS TAB
-    // ==========================================
-       public function results(Request $request)
+    public function results(Request $request)
     {
         $classes = $this->getMyClasses();
-        
+
         // Default to the first assigned class if none is selected
         $selectedClass = $request->query('class_id');
-        if (!$selectedClass && $classes->isNotEmpty()) {
+        if (! $selectedClass && $classes->isNotEmpty()) {
             $selectedClass = $classes->first()->id;
         }
 
@@ -374,16 +384,16 @@ class StaffController extends Controller
 
         $sheets = collect();
         $paginator = null;
-        $columns = \App\Models\ResultColumn::ordered()->get();
+        $columns = ResultColumn::ordered()->get();
 
         if ($selectedClass) {
             // Fetch from ResultSheet, ONLY unique students to prevent duplicates
-            $query = \App\Models\ResultSheet::with(['student', 'entries'])
+            $query = ResultSheet::with(['student', 'entries'])
                 ->where('school_class_id', $selectedClass)
                 ->where('term', $term)
                 ->where('session', $session)
                 ->when($search !== '', function ($q) use ($search) {
-                    $q->whereHas('student', fn($sq) => $sq->where('name', 'like', "%{$search}%"));
+                    $q->whereHas('student', fn ($sq) => $sq->where('name', 'like', "%{$search}%"));
                 })
                 ->orderBy('id');
 
@@ -548,6 +558,8 @@ class StaffController extends Controller
 
     /**
      * Download the result import template.
+     * Uses the same ResultTemplateExport as the admin portal:
+     * ADM NO | FULL NAME | CAT 1 | CAT 2 | EXAM (60)
      */
     public function downloadTemplate(Request $request)
     {
@@ -560,12 +572,14 @@ class StaffController extends Controller
 
         $this->authorizeClass($request->class_id);
 
-        $class = SchoolClass::findOrFail($request->class_id);
+        $class   = SchoolClass::findOrFail($request->class_id);
+        $subject = Subject::find($request->input('subject_id'));
+        $term    = $this->normaliseTerm($request->input('term'));
+        $session = (string) $request->input('session');
 
-        return ResultsTemplateBuilder::downloadForClass(
-            $class,
-            $request->input('term'),
-            $request->input('session')
+        return Excel::download(
+            new ResultTemplateExport($class->id, $term, $session),
+            ResultTemplateExport::fileName($class, $term, $session, $subject?->name)
         );
     }
 
@@ -799,11 +813,11 @@ class StaffController extends Controller
     {
         return $this->downloadTemplate($request);
     }
-    
+
     // ==========================================
     // UPLOADED RESULTS — view / edit / delete
     // ==========================================
-    
+
     /** Tab: list results the staff has imported for a class/term/session. */
     public function uploadedResults(Request $request)
     {
@@ -814,8 +828,8 @@ class StaffController extends Controller
         $session = $request->query('session', $this->currentSession());
         $search  = trim($request->query('search', ''));
 
-        $subjects = collect();
-        $sheets   = collect();
+        $subjects  = collect();
+        $sheets    = collect();
         $paginator = null;
 
         if ($selectedClass) {
@@ -838,7 +852,7 @@ class StaffController extends Controller
                 ->where('term', $term)
                 ->where('session', $session)
                 ->when($search !== '', function ($q) use ($search) {
-                    $q->whereHas('student', fn($sq) => $sq->where('name', 'like', "%{$search}%"));
+                    $q->whereHas('student', fn ($sq) => $sq->where('name', 'like', "%{$search}%"));
                 })
                 ->orderBy('id')
                 ->paginate(15)

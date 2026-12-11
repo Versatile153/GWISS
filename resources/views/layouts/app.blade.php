@@ -213,21 +213,14 @@ body{
   font-family:var(--font-body); background:var(--bg); color:var(--fg);
   line-height:1.7; font-size:16px; overflow-x:hidden;
   -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
-  cursor:none;
 }
 body.no-scroll{ overflow:hidden; }
 img{ max-width:100%; display:block; }
-button{ font:inherit; cursor:none; border:0; background:none; color:inherit; }
+button{ font:inherit; cursor:pointer; border:0; background:none; color:inherit; }
 a{ color:inherit; text-decoration:none; transition:color var(--dur) var(--ease); }
 h1,h2,h3,h4,h5{ font-family:var(--font-head); color:var(--head); line-height:1.12; font-weight:700; letter-spacing:-.015em; }
 :focus-visible{ outline:3px solid var(--gold); outline-offset:3px; border-radius:6px; }
 section{ scroll-margin-top: calc(var(--nav-h) + 16px); }
-
-@media (hover:none), (max-width:900px){
-  body{ cursor:auto; }
-  button, a{ cursor:pointer; }
-  .cur-dot, .cur-ring{ display:none !important; }
-}
 
 .skip{
   position:fixed; top:-100px; left:16px; z-index:10000;
@@ -286,11 +279,33 @@ html{ scrollbar-color: var(--sb-thumb) var(--sb-track); scrollbar-width: thin; }
 .pre-bar span{ display:block; height:100%; width:0; background:var(--grad-gold); animation: preBar 1.8s var(--ease) forwards; }
 @keyframes preBar{ to{ width:100%; } }
 
-/* ================= CURSOR ================= */
-.cur-dot,.cur-ring{ position:fixed; top:0; left:0; pointer-events:none; z-index:9999; border-radius:50%; transform:translate(-50%,-50%); mix-blend-mode:difference; }
-.cur-dot{ width:6px; height:6px; background:var(--gold); }
-.cur-ring{ width:34px; height:34px; border:1.5px solid var(--gold); transition: width .25s var(--ease), height .25s var(--ease), border-color .25s; }
-.cur-ring.is-hover{ width:54px; height:54px; border-color:var(--gold-light); }
+/* ================= SCROLL PROGRESS BAR (replaces the mouse trailer) ================= */
+.scroll-progress{
+  position:fixed; top:0; left:0; right:0; height:3px; z-index:9998;
+  background:transparent; pointer-events:none;
+}
+.scroll-progress span{
+  display:block; height:100%; width:100%;
+  background:var(--grad-gold);
+  box-shadow:0 0 10px rgba(201,162,39,.6);
+  transform-origin:0 50%;
+  transform:scaleX(0);
+  will-change:transform;
+}
+
+/* ================= CLICK / TAP RIPPLE (works on desktop + mobile) ================= */
+.tap-ripple{
+  position:fixed; z-index:9997; pointer-events:none;
+  width:14px; height:14px; border-radius:50%;
+  border:2px solid var(--gold);
+  background:rgba(201,162,39,.18);
+  transform:translate(-50%,-50%) scale(.4);
+  opacity:.9;
+  animation:tapRipple .6s var(--ease-out) forwards;
+}
+@keyframes tapRipple{
+  to{ transform:translate(-50%,-50%) scale(4.5); opacity:0; }
+}
 
 /* ================= TOP BAR ================= */
 .topbar{ background:var(--navy-deep); color:#c7d1e2; font-size:.82rem; height:var(--top-h); display:flex; align-items:center; position:relative; z-index:50; }
@@ -680,6 +695,7 @@ html{ scrollbar-color: var(--sb-thumb) var(--sb-track); scrollbar-width: thin; }
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
   .reveal.reveal--hidden{ opacity:1; transform:none; }
+  .tap-ripple{ display:none; }
 }
 </style>
 
@@ -706,9 +722,8 @@ html{ scrollbar-color: var(--sb-thumb) var(--sb-track); scrollbar-width: thin; }
   </div>
 </div>
 
-{{-- CURSOR --}}
-<div class="cur-dot" aria-hidden="true"></div>
-<div class="cur-ring" aria-hidden="true"></div>
+{{-- SCROLL PROGRESS BAR (replaces the old cursor) --}}
+<div class="scroll-progress" aria-hidden="true"><span id="scrollProgress"></span></div>
 
 {{-- TOP BAR --}}
 <div class="topbar">
@@ -1062,26 +1077,38 @@ html{ scrollbar-color: var(--sb-thumb) var(--sb-track); scrollbar-width: thin; }
     setTimeout(hide, 4000);
   }
 
-  /* ---------- CUSTOM CURSOR ---------- */
+  /* ---------- SCROLL PROGRESS BAR ---------- */
   (function(){
-    const dot = document.querySelector('.cur-dot');
-    const ring = document.querySelector('.cur-ring');
-    if(!dot || !ring) return;
-    if(window.matchMedia('(hover:none)').matches) return;
-    let mx=0, my=0, rx=0, ry=0;
-    document.addEventListener('mousemove', e => {
-      mx = e.clientX; my = e.clientY;
-      dot.style.transform = `translate(${mx}px, ${my}px) translate(-50%,-50%)`;
-    });
-    (function loop(){
-      rx += (mx-rx)*.15; ry += (my-ry)*.15;
-      ring.style.transform = `translate(${rx}px, ${ry}px) translate(-50%,-50%)`;
-      requestAnimationFrame(loop);
-    })();
-    document.querySelectorAll('a,button,.card,.portal,.value,.g-item,.news-card,.pillar,.day').forEach(el => {
-      el.addEventListener('mouseenter', () => ring.classList.add('is-hover'));
-      el.addEventListener('mouseleave', () => ring.classList.remove('is-hover'));
-    });
+    const bar = document.getElementById('scrollProgress');
+    if(!bar) return;
+    let ticking = false;
+    function update(){
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      bar.style.transform = 'scaleX(' + pct + ')';
+      ticking = false;
+    }
+    window.addEventListener('scroll', () => {
+      if(!ticking){ requestAnimationFrame(update); ticking = true; }
+    }, { passive:true });
+    window.addEventListener('resize', update, { passive:true });
+    update();
+  })();
+
+  /* ---------- CLICK / TAP RIPPLE ---------- */
+  (function(){
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.addEventListener('pointerdown', (e) => {
+      if(e.button !== undefined && e.button > 0) return;
+      const r = document.createElement('span');
+      r.className = 'tap-ripple';
+      r.style.left = e.clientX + 'px';
+      r.style.top  = e.clientY + 'px';
+      document.body.appendChild(r);
+      r.addEventListener('animationend', () => r.remove());
+      setTimeout(() => r.remove(), 900);
+    }, { passive:true });
   })();
 
   /* ---------- HEADER HIDE/SHOW + BACK-TO-TOP + QUICK DOCK HIDE ---------- */

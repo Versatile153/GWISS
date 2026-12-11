@@ -1,744 +1,397 @@
-@extends('layouts.app')
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Get Your Portal Account — GWISS</title>
+  <meta name="description" content="GWISS portal accounts are created by the school administration. Find out which details to send for a student, parent or staff account, and how to contact the school.">
+  <link rel="icon" href="https://i.imgur.com/hVYde0j.png">
 
-@section('title', 'Create Account — GWISS Portal')
-@section('meta_description', 'Register for the GWISS Portal — student, parent, or staff account.')
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
 
-@push('styles')
-<style>
-/* ============================================================
-   REGISTRATION PAGE — GWISS v2
-   Premium, mobile-first, with live validation
-   ============================================================ */
-.reg-page{
-  background:
-    radial-gradient(circle at 10% 10%, rgba(201,162,39,.08), transparent 40%),
-    radial-gradient(circle at 90% 90%, rgba(10,31,68,.06), transparent 40%),
-    var(--bg-alt, #F3ECDD);
-  min-height: 100vh;
-  padding: clamp(28px, 6vw, 80px) 0;
-  position: relative;
-  overflow: hidden;
-}
-.reg-page::before{
-  content:'GWISS';
-  position:absolute; top:10px; left:-40px;
-  font-family: var(--font-head, serif); font-weight:800;
-  font-size: clamp(8rem, 22vw, 20rem);
-  color: var(--navy, #0A1F44); opacity:.03;
-  line-height:1; pointer-events:none; z-index:0; white-space:nowrap;
-}
+  <style>
+    :root{
+      /* Brand, sampled from the GWISS crest */
+      --navy:#06304F;
+      --navy-deep:#041F36;
+      --crimson:#9B0D15;
+      --crimson-deep:#7A0709;
+      --flame:#F28C28;
 
-.reg-container{ position: relative; z-index: 2; max-width: 720px; margin: 0 auto; padding: 0 16px; }
+      --ink:#14212E;
+      --muted:#5B6877;
+      --line:#DCE1E8;
+      --field:#F7F9FB;
+      --paper:#FFFFFF;
+      --ok:#157347;
 
-/* ---------- CARD ---------- */
-.reg-card{
-  background: #fff;
-  border-radius: 28px;
-  padding: clamp(24px, 4vw, 52px);
-  border: 1px solid rgba(10,31,68,.08);
-  box-shadow: 0 30px 80px -30px rgba(10,31,68,.35);
-  position: relative;
-  overflow: hidden;
-}
-.reg-card::before{
-  content:'';
-  position: absolute; top: 0; left: 0; right: 0; height: 5px;
-  background: linear-gradient(90deg, #0A1F44 0%, #1a3a6b 50%, #C9A227 100%);
-}
+      --font-head:'Source Serif 4', Georgia, serif;
+      --font-body:'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+    *,*::before,*::after{ box-sizing:border-box; }
+    html{ -webkit-text-size-adjust:100%; }
+    body{ margin:0; font-family:var(--font-body); color:var(--ink); background:var(--paper); line-height:1.55; -webkit-font-smoothing:antialiased; }
+    a{ color:var(--crimson); }
+    h1,h2,h3,p,ul,ol,dl,dd{ margin:0; padding:0; }
+    ul,ol{ list-style:none; }
+    :focus-visible{ outline:3px solid rgba(155,13,21,.4); outline-offset:3px; border-radius:6px; }
+    [hidden]{ display:none !important; }
 
-/* ---------- HEADER ---------- */
-.reg-head{ text-align: center; margin-bottom: clamp(24px, 4vw, 36px); }
-.reg-head .badge{
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 6px 14px; border-radius: 999px;
-  background: rgba(201,162,39,.12); border: 1px solid rgba(201,162,39,.4);
-  color: var(--gold-deep, #8B6B12);
-  font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
-  margin-bottom: 14px;
-}
-.reg-head .badge .dot{
-  width: 6px; height: 6px; border-radius: 50%; background: var(--gold, #C9A227);
-}
-.reg-head h1{
-  font-family: var(--font-head, serif);
-  color: var(--navy, #0A1F44);
-  font-size: clamp(1.5rem, 4vw, 2.2rem);
-  line-height: 1.15;
-  margin-bottom: 8px;
-  font-weight: 800;
-}
-.reg-head .sub{
-  color: var(--slate, #4A5568);
-  font-size: clamp(.88rem, 2.4vw, .98rem);
-  max-width: 52ch; margin: 0 auto;
-  line-height: 1.5;
-}
+    /* ================= LAYOUT ================= */
+    .shell{ min-height:100vh; min-height:100dvh; display:grid; grid-template-columns:minmax(320px,5fr) 7fr; }
 
-/* ---------- ROLE TABS ---------- */
-.role-tabs{
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  padding: 6px;
-  background: var(--parchment, #F3ECDD);
-  border-radius: 16px;
-  margin-bottom: clamp(22px, 4vw, 32px);
-  border: 1px solid rgba(10,31,68,.06);
-}
-.role-tab{
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 12px 8px; border-radius: 12px;
-  background: transparent; border: 0; cursor: pointer;
-  color: var(--slate, #4A5568);
-  font-weight: 700; font-size: .82rem;
-  transition: background .25s, color .25s, box-shadow .25s, transform .2s;
-  min-height: 64px;
-  font-family: inherit;
-  position: relative;
-}
-.role-tab .icon{ font-size: 1.15rem; line-height: 1; }
-.role-tab:hover{ color: var(--navy, #0A1F44); }
-.role-tab.active{
-  background: #fff;
-  color: var(--navy, #0A1F44);
-  box-shadow: 0 4px 14px -4px rgba(10,31,68,.15);
-  transform: translateY(-1px);
-}
-.role-tab.active::after{
-  content: ''; position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%);
-  width: 20px; height: 2px; border-radius: 2px;
-  background: var(--gold, #C9A227);
-}
+    /* ---------- Brand panel (left) ---------- */
+    .brand{
+      position:sticky; top:0; height:100vh; height:100dvh;
+      display:flex; flex-direction:column; justify-content:space-between; gap:32px;
+      padding:clamp(32px,5vw,64px);
+      color:#fff; overflow:hidden;
+      background:radial-gradient(120% 80% at 0% 0%, #0B4570 0%, transparent 60%), var(--navy);
+    }
+    .brand::after{ content:''; position:absolute; top:0; right:0; bottom:0; width:8px; background:linear-gradient(180deg,var(--crimson),var(--crimson-deep)); }
+    .brand .ghost{ position:absolute; right:-22%; bottom:-14%; width:78%; max-width:520px; opacity:.06; filter:grayscale(1) brightness(2); pointer-events:none; }
+    .brand-top{ position:relative; z-index:1; display:flex; align-items:center; gap:14px; }
+    .brand-top img{ width:64px; height:64px; object-fit:contain; }
+    .brand-top span{ font-weight:600; font-size:.95rem; line-height:1.3; color:#E7EBF0; }
 
-/* ---------- FORM SECTIONS ---------- */
-.reg-section{
-  margin-bottom: clamp(20px, 3.5vw, 28px);
-  padding-bottom: clamp(20px, 3.5vw, 28px);
-  border-bottom: 1px dashed rgba(10,31,68,.1);
-}
-.reg-section:last-of-type{ border-bottom: 0; padding-bottom: 0; }
-.reg-section-title{
-  display: flex; align-items: center; gap: 10px;
-  font-size: .74rem; font-weight: 800; letter-spacing: .14em;
-  text-transform: uppercase; color: var(--gold-deep, #8B6B12);
-  margin-bottom: 16px;
-}
-.reg-section-title .num{
-  display: grid; place-items: center;
-  width: 24px; height: 24px; border-radius: 50%;
-  background: var(--navy, #0A1F44); color: var(--gold-light, #E8C766);
-  font-family: var(--font-head, serif); font-size: .78rem; font-weight: 800;
-}
+    .brand-main{ position:relative; z-index:1; max-width:30rem; }
+    .brand-main h1{ margin-bottom:16px; font-family:var(--font-head); font-weight:700; font-size:clamp(2rem,3.4vw,2.9rem); line-height:1.1; letter-spacing:-.01em; text-wrap:balance; }
+    .brand-main > p{ max-width:40ch; color:#C9D3DE; }
 
-/* ---------- FIELDS ---------- */
-.field{ margin-bottom: 16px; position: relative; }
-.field label{
-  display: block;
-  font-size: .74rem; font-weight: 800; letter-spacing: .08em;
-  text-transform: uppercase; color: var(--navy, #0A1F44);
-  margin-bottom: 6px;
-}
-.field label .req{ color: #dc2626; margin-left: 2px; }
-.field input,
-.field select{
-  width: 100%; padding: 13px 14px;
-  border-radius: 12px;
-  border: 1.5px solid #e2e5ec;
-  background: #fbfcfe;
-  font-family: inherit;
-  font-size: 16px; /* prevents iOS zoom */
-  color: var(--charcoal, #1C1C1E);
-  transition: border-color .2s, box-shadow .2s, background .2s;
-  min-height: 48px;
-  appearance: none;
-}
-.field select{
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234A5568' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'/%3e%3c/svg%3e");
-  background-repeat: no-repeat;
-  background-position: right 14px center;
-  background-size: 16px;
-  padding-right: 40px;
-}
-.field input:hover,
-.field select:hover{ border-color: #c7cdd6; }
-.field input:focus,
-.field select:focus{
-  outline: none;
-  border-color: var(--gold, #C9A227);
-  background: #fff;
-  box-shadow: 0 0 0 4px rgba(201,162,39,.16);
-}
-.field input.error{ border-color: #dc2626; background: #fef2f2; }
-.field input.success{ border-color: #16a34a; }
+    .steps{ position:relative; margin-top:36px; display:grid; gap:26px; counter-reset:step; }
+    .steps::before{ content:''; position:absolute; left:17px; top:18px; bottom:18px; width:2px; background:rgba(255,255,255,.18); }
+    .steps li{ position:relative; display:grid; grid-template-columns:36px 1fr; gap:16px; counter-increment:step; }
+    .steps li::before{
+      content:counter(step); display:grid; place-items:center; width:36px; height:36px; border-radius:50%;
+      background:var(--navy-deep); border:2px solid var(--flame); color:#fff; font:700 .95rem var(--font-body);
+    }
+    .steps b{ display:block; font-size:1.02rem; }
+    .steps span{ display:block; margin-top:2px; font-size:.93rem; color:#C9D3DE; }
 
-/* Input wrapper (for toggle buttons) */
-.input-wrap{ position: relative; }
-.input-wrap input{ padding-right: 48px; }
-.input-wrap .toggle{
-  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-  width: 40px; height: 40px;
-  display: grid; place-items: center;
-  border-radius: 10px; background: transparent; border: 0; cursor: pointer;
-  color: var(--slate, #4A5568);
-  transition: background .2s, color .2s;
-}
-.input-wrap .toggle:hover{ background: var(--parchment, #F3ECDD); color: var(--navy, #0A1F44); }
+    .brand-foot{ position:relative; z-index:1; display:flex; align-items:center; gap:12px; font-family:var(--font-head); font-weight:600; font-size:1.05rem; }
+    .brand-foot::before{ content:''; width:36px; height:3px; border-radius:2px; background:var(--flame); }
 
-/* Field feedback */
-.field .hint{
-  font-size: .76rem; color: var(--slate, #4A5568);
-  margin-top: 6px; display: flex; align-items: center; gap: 6px;
-}
-.field .hint.ok{ color: #16a34a; }
-.field .hint.bad{ color: #dc2626; }
+    /* ---------- Content panel (right) ---------- */
+    .panel{ display:flex; justify-content:center; padding:clamp(24px,5vw,72px) clamp(18px,4vw,56px); }
+    .panel-inner{ width:100%; max-width:580px; }
 
-/* Two-column rows */
-.row2{ display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-@media (max-width: 560px){ .row2{ grid-template-columns: 1fr; } }
+    .mobile-brand{ display:none; }
 
-/* ---------- PASSWORD STRENGTH ---------- */
-.pw-meter{
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
-  margin-top: 8px;
-}
-.pw-meter .bar{
-  height: 4px; border-radius: 2px; background: #e5e7eb;
-  transition: background .25s;
-}
-.pw-meter[data-level="1"] .bar:nth-child(1){ background: #dc2626; }
-.pw-meter[data-level="2"] .bar:nth-child(-n+2){ background: #f59e0b; }
-.pw-meter[data-level="3"] .bar:nth-child(-n+3){ background: #0ea5e9; }
-.pw-meter[data-level="4"] .bar{ background: #16a34a; }
+    .panel h2{ margin-bottom:10px; font-family:var(--font-head); font-weight:700; color:var(--navy); font-size:clamp(1.8rem,3vw,2.3rem); line-height:1.12; letter-spacing:-.01em; text-wrap:balance; }
+    .panel .lead{ max-width:54ch; margin-bottom:22px; color:var(--muted); }
 
-.pw-label{
-  display: flex; justify-content: space-between; align-items: center;
-  font-size: .74rem; margin-top: 6px;
-  color: var(--slate, #4A5568);
-}
-.pw-label .strength{ font-weight: 800; }
-.pw-label .strength[data-level="1"]{ color: #dc2626; }
-.pw-label .strength[data-level="2"]{ color: #f59e0b; }
-.pw-label .strength[data-level="3"]{ color: #0ea5e9; }
-.pw-label .strength[data-level="4"]{ color: #16a34a; }
+    .notice{
+      display:flex; gap:12px; align-items:flex-start; margin-bottom:28px; padding:14px 16px;
+      border:1px solid #CFE3D8; border-left:4px solid var(--ok); border-radius:12px; background:#F1F9F4; color:#124B31; font-size:.93rem;
+    }
+    .notice svg{ flex:none; width:20px; height:20px; margin-top:2px; }
 
-/* Requirement checklist */
-.pw-reqs{
-  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px;
-  margin-top: 10px;
-  padding: 12px 14px; border-radius: 10px;
-  background: var(--parchment, #F3ECDD);
-  border: 1px solid rgba(10,31,68,.06);
-}
-@media (max-width: 480px){ .pw-reqs{ grid-template-columns: 1fr; } }
-.pw-req{
-  display: flex; align-items: center; gap: 8px;
-  font-size: .78rem; color: var(--slate, #4A5568);
-  transition: color .2s;
-}
-.pw-req .mark{
-  width: 16px; height: 16px; border-radius: 50%;
-  display: grid; place-items: center;
-  background: #e5e7eb; color: #9ca3af;
-  font-size: .6rem; font-weight: 800;
-  flex-shrink: 0;
-  transition: background .2s, color .2s;
-}
-.pw-req.met{ color: #16a34a; }
-.pw-req.met .mark{ background: #16a34a; color: #fff; }
+    /* ---------- Role tabs ---------- */
+    .roles{ display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-bottom:26px; padding:4px; border-radius:14px; background:#EEF2F6; }
+    .role{
+      display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:10px 8px;
+      border:0; border-radius:10px; background:transparent; color:var(--muted); cursor:pointer;
+      font:600 .95rem var(--font-body); transition:background-color .2s,color .2s,box-shadow .2s;
+    }
+    .role svg{ width:18px; height:18px; flex:none; }
+    .role:hover{ color:var(--navy); }
+    .role[aria-selected="true"]{ background:var(--navy); color:#fff; box-shadow:0 6px 16px -8px rgba(6,48,79,.7); }
 
-/* Password match */
-.pw-match{
-  display: flex; align-items: center; gap: 6px;
-  font-size: .78rem; margin-top: 6px;
-  color: var(--slate, #4A5568);
-}
-.pw-match.ok{ color: #16a34a; }
-.pw-match.bad{ color: #dc2626; }
+    /* ---------- Role panel ---------- */
+    .role-panel + .role-panel{ margin-top:36px; }       /* only matters with JS off, when all show */
+    .role-panel h3{ margin-bottom:6px; font-family:var(--font-head); font-weight:700; font-size:1.25rem; color:var(--navy); }
+    .role-panel .sub{ margin-bottom:18px; color:var(--muted); font-size:.95rem; }
+    .role-panel.is-animating{ animation:swap .28s ease-out; }
+    @keyframes swap{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
 
-/* ---------- ROLE-SPECIFIC PANELS ---------- */
-.role-fields{ display: none; animation: fadeSlide .35s ease-out; }
-.role-fields.active{ display: block; }
-@keyframes fadeSlide{
-  from{ opacity: 0; transform: translateY(8px); }
-  to{ opacity: 1; transform: translateY(0); }
-}
+    .checklist{ display:grid; gap:10px; margin-bottom:26px; }
+    .checklist li{
+      display:flex; align-items:center; gap:12px; padding:12px 14px;
+      border:1px solid var(--line); border-radius:12px; background:var(--field); font-weight:500;
+    }
+    .checklist li::before{
+      content:''; flex:none; width:22px; height:22px; border-radius:50%;
+      background:var(--ok) url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='5 12.5 10 17.5 19 7.5'/%3e%3c/svg%3e") center/13px no-repeat;
+    }
+    .checklist li small{ margin-left:auto; padding-left:10px; font-size:.78rem; font-weight:600; color:var(--muted); white-space:nowrap; }
+    .checklist li.opt::before{ background-color:#B7C0CC; }
 
-/* ---------- TERMS ---------- */
-.terms-field{
-  display: flex; align-items: flex-start; gap: 10px;
-  padding: 14px; border-radius: 12px;
-  background: var(--parchment, #F3ECDD);
-  border: 1px solid rgba(10,31,68,.06);
-  margin: 20px 0;
-}
-.terms-field input[type="checkbox"]{
-  width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px;
-  accent-color: var(--gold, #C9A227); cursor: pointer;
-}
-.terms-field label{
-  font-size: .86rem; font-weight: 500;
-  text-transform: none; letter-spacing: 0;
-  color: var(--slate, #4A5568); line-height: 1.5;
-  cursor: pointer; margin: 0;
-}
-.terms-field label a{
-  color: var(--gold-deep, #8B6B12); font-weight: 700;
-  text-decoration: underline;
-}
+    /* ---------- Message template ---------- */
+    .tpl{ margin-bottom:28px; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+    .tpl-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 10px 10px 16px; background:#EEF2F6; }
+    .tpl-head b{ font-size:.9rem; color:var(--navy); }
+    .tpl-copy{
+      display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:8px 16px;
+      border:1.5px solid var(--navy); border-radius:99px; background:var(--paper); color:var(--navy); cursor:pointer;
+      font:700 .85rem var(--font-body); transition:background-color .2s,color .2s;
+    }
+    .tpl-copy:hover{ background:var(--navy); color:#fff; }
+    .tpl-copy svg{ width:16px; height:16px; }
+    .tpl-body{ margin:0; padding:16px; white-space:pre-wrap; font:500 .92rem/1.6 var(--font-body); color:var(--ink); background:var(--paper); }
+    .tpl-status{ min-height:1.3em; padding:0 16px 12px; font-size:.82rem; font-weight:600; color:var(--ok); background:var(--paper); }
 
-/* ---------- SUBMIT BUTTON ---------- */
-.submit-btn{
-  width: 100%;
-  padding: 15px 26px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #E8C766 0%, #C9A227 100%);
-  color: var(--navy, #0A1F44);
-  font-weight: 800;
-  font-size: 1rem;
-  border: 0; cursor: pointer;
-  transition: transform .25s, box-shadow .25s, opacity .2s;
-  min-height: 52px;
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  font-family: inherit;
-  letter-spacing: .02em;
-}
-.submit-btn:hover:not(:disabled){
-  transform: translateY(-2px);
-  box-shadow: 0 20px 44px -14px rgba(201,162,39,.85);
-}
-.submit-btn:disabled{
-  opacity: .7; cursor: not-allowed;
-}
+    /* ---------- Actions ---------- */
+    .actions{ display:grid; gap:12px; }
+    .btn{
+      display:flex; align-items:center; justify-content:center; gap:10px; min-height:54px; padding:12px 20px;
+      border:1.5px solid transparent; border-radius:12px; text-decoration:none; cursor:pointer;
+      font:700 1.02rem var(--font-body); transition:transform .15s, box-shadow .15s, background-color .15s, border-color .15s;
+    }
+    .btn svg{ width:20px; height:20px; }
+    .btn-primary{ background:linear-gradient(180deg,var(--crimson),var(--crimson-deep)); color:#fff; box-shadow:0 14px 28px -14px rgba(155,13,21,.8); }
+    .btn-primary:hover{ transform:translateY(-1px); box-shadow:0 18px 32px -14px rgba(155,13,21,.9); }
+    .btn-line{ border-color:var(--line); background:var(--paper); color:var(--navy); }
+    .btn-line:hover{ border-color:var(--navy); }
 
-/* ---------- ALERTS ---------- */
-.alert{
-  display: flex; align-items: flex-start; gap: 12px;
-  padding: 14px 16px; border-radius: 12px;
-  margin-bottom: 20px; font-size: .88rem;
-  line-height: 1.5;
-}
-.alert.error{ background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
-.alert.info{ background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; }
-.alert .icon{ font-size: 1.15rem; flex-shrink: 0; }
-.alert ul{ margin: 6px 0 0 16px; }
-.alert li{ margin-top: 2px; }
+    .fine{ margin-top:26px; padding-top:20px; border-top:1px solid var(--line); color:var(--muted); font-size:.9rem; }
+    .fine strong{ color:var(--ink); }
 
-/* ---------- FOOTER ---------- */
-.reg-footer{
-  margin-top: 24px; padding-top: 20px;
-  border-top: 1px solid rgba(10,31,68,.06);
-  text-align: center;
-  font-size: .9rem; color: var(--slate, #4A5568);
-}
-.reg-footer a{ color: var(--gold-deep, #8B6B12); font-weight: 700; }
-.reg-footer a:hover{ color: var(--navy, #0A1F44); }
+    /* ================= RESPONSIVE ================= */
+    @media (min-width:521px){ .actions{ grid-template-columns:1.4fr 1fr; } }
+    @media (max-width:900px){
+      .shell{ grid-template-columns:1fr; }
+      .brand{ display:none; }
+      .mobile-brand{
+        display:flex; align-items:center; gap:12px;
+        margin:-24px calc(-1 * clamp(18px,4vw,56px)) 26px;
+        padding:calc(16px + env(safe-area-inset-top,0px)) clamp(18px,4vw,56px) 16px;
+        background:var(--navy); color:#fff; border-bottom:4px solid var(--crimson);
+      }
+      .mobile-brand img{ width:48px; height:48px; object-fit:contain; }
+      .mobile-brand strong{ display:block; font-family:var(--font-head); font-size:1rem; line-height:1.2; }
+      .mobile-brand small{ color:#C9D3DE; font-size:.78rem; }
+      .panel{ padding-top:24px; }
 
-/* ---------- MOBILE OPTIMIZATIONS ---------- */
-@media (max-width: 480px){
-  .reg-card{ border-radius: 20px; padding: 24px 18px; }
-  .role-tab{ padding: 10px 6px; font-size: .76rem; min-height: 58px; }
-  .role-tab .icon{ font-size: 1rem; }
-  .reg-head h1{ font-size: 1.4rem; }
-  .submit-btn{ font-size: .95rem; padding: 14px 22px; }
-  .input-wrap input{ padding-right: 44px; }
-  .input-wrap .toggle{ width: 36px; height: 36px; right: 5px; }
-}
+      /* the three steps move into the page on small screens */
+      .steps-inline{ display:grid; }
+    }
+    @media (max-width:520px){
+      .role{ flex-direction:column; gap:4px; font-size:.82rem; min-height:58px; }
+      .checklist li{ flex-wrap:wrap; }
+      .checklist li small{ margin-left:34px; padding-left:0; }
+    }
+    @media (min-width:901px){ .steps-inline{ display:none; } }
+    @media (prefers-reduced-motion:reduce){ *{ animation:none !important; transition-duration:.01ms !important; } }
 
-/* ---------- REDUCED MOTION ---------- */
-@media (prefers-reduced-motion: reduce){
-  .role-fields{ animation: none; }
-  *{ transition-duration: .01ms !important; }
-}
-</style>
-@endpush
+    /* Compact "how it works" shown on small screens (the left panel is hidden there) */
+    .steps-inline{ gap:10px; margin-bottom:28px; counter-reset:s; }
+    .steps-inline li{ display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border:1px solid var(--line); border-radius:12px; counter-increment:s; font-size:.92rem; }
+    .steps-inline li::before{ content:counter(s); flex:none; display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--navy); color:#fff; font:700 .8rem var(--font-body); }
+    .steps-inline b{ display:block; color:var(--navy); }
+    .steps-inline span{ color:var(--muted); }
+  </style>
+</head>
+<body>
 
-@section('content')
-<div class="reg-page">
-  <div class="reg-container">
-    <div class="reg-card">
+<div class="shell">
 
-      <div class="reg-head">
-        <span class="badge"><span class="dot"></span> Join GWISS</span>
-        <h1>Create Your Account</h1>
-        <p class="sub">Pick your role and we'll set up the right dashboard for you. It takes less than 2 minutes.</p>
+  {{-- ============ LEFT: HOW IT WORKS (desktop) ============ --}}
+  <aside class="brand">
+    <img class="ghost" src="https://i.imgur.com/hVYde0j.png" alt="">
+
+    <div class="brand-top">
+      <img src="https://i.imgur.com/hVYde0j.png" alt="GWISS crest">
+      <span>God’s Wisdom International<br>Secondary School</span>
+    </div>
+
+    <div class="brand-main">
+      <h1>The school sets up your account for you.</h1>
+      <p>You don’t need to register yourself. The administration creates every student, parent and staff account.</p>
+
+      <ol class="steps" aria-label="How it works">
+        <li><div><b>Contact the school</b><span>Send your details through the contact page, or visit the school office.</span></div></li>
+        <li><div><b>We create your account</b><span>The administration checks your details and sets up your portal access.</span></div></li>
+        <li><div><b>Check your email</b><span>Your login details are sent to the email address you gave us.</span></div></li>
+      </ol>
+    </div>
+
+    <div class="brand-foot">In God We Trust</div>
+  </aside>
+
+  {{-- ============ RIGHT: WHAT TO SEND ============ --}}
+  <main class="panel">
+    <div class="panel-inner">
+
+      <div class="mobile-brand">
+        <img src="https://i.imgur.com/hVYde0j.png" alt="GWISS crest">
+        <div>
+          <strong>God’s Wisdom International Secondary School</strong>
+          <small>In God We Trust</small>
+        </div>
       </div>
 
-      {{-- Session errors --}}
-      @if($errors->any())
-        <div class="alert error" role="alert">
-          <span class="icon">⚠️</span>
-          <div>
-            <strong>Please fix the following:</strong>
-            <ul>
-              @foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach
-            </ul>
-          </div>
-        </div>
-      @endif
+      <h2>Get your portal account</h2>
+      <p class="lead">Tell the school who you are and how to reach you. We’ll create your account and email your login details.</p>
 
-      <form method="POST" action="{{ route('register.post') }}" id="registerForm" novalidate>
-        @csrf
-        <input type="hidden" name="role" id="roleField" value="{{ old('role', 'student') }}" />
+      <div class="notice" role="note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+        <span><strong>No sign-up needed.</strong> Student, parent and staff accounts are all created by the school administration.</span>
+      </div>
 
-        {{-- ============ ROLE TABS ============ --}}
-        <div class="role-tabs" role="tablist" aria-label="Choose account type">
-          <button type="button" class="role-tab active" data-role-tab="student" role="tab" aria-selected="true">
-            <span class="icon" aria-hidden="true">🎓</span>
-            <span>Student</span>
-          </button>
-          <button type="button" class="role-tab" data-role-tab="parent" role="tab" aria-selected="false">
-            <span class="icon" aria-hidden="true">👨‍👩‍👧</span>
-            <span>Parent</span>
-          </button>
-          <button type="button" class="role-tab" data-role-tab="staff" role="tab" aria-selected="false">
-            <span class="icon" aria-hidden="true">📚</span>
-            <span>Staff</span>
-          </button>
-        </div>
+      {{-- Same three steps for small screens --}}
+      <ol class="steps-inline" aria-label="How it works">
+        <li><div><b>Contact the school</b><span>Send your details through the contact page.</span></div></li>
+        <li><div><b>We create your account</b><span>The administration sets up your portal access.</span></div></li>
+        <li><div><b>Check your email</b><span>Your login details arrive at the address you gave us.</span></div></li>
+      </ol>
 
-        {{-- ============ SECTION 1 — ACCOUNT ============ --}}
-        <div class="reg-section">
-          <div class="reg-section-title"><span class="num">1</span> Account Details</div>
-
-          <div class="field">
-            <label for="name">Full Name <span class="req">*</span></label>
-            <input type="text" id="name" name="name" value="{{ old('name') }}" required placeholder="e.g. Chidi Okonkwo" autocomplete="name" />
-          </div>
-
-          <div class="row2">
-            <div class="field">
-              <label for="email">Email Address <span class="req">*</span></label>
-              <input type="email" id="email" name="email" value="{{ old('email') }}" required placeholder="you@example.com" autocomplete="email" />
-            </div>
-            <div class="field">
-              <label for="phone">Phone Number</label>
-              <input type="tel" id="phone" name="phone" value="{{ old('phone') }}" placeholder="+234 800 000 0000" autocomplete="tel" />
-            </div>
-          </div>
-
-          {{-- Password --}}
-          <div class="field">
-            <label for="password">Password <span class="req">*</span></label>
-            <div class="input-wrap">
-              <input type="password" id="password" name="password" required minlength="8" placeholder="Create a strong password" autocomplete="new-password" />
-              <button type="button" class="toggle" data-pw-toggle="password" aria-label="Show password">👁</button>
-            </div>
-            <div class="pw-meter" id="pwMeter" data-level="0"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></div>
-            <div class="pw-label">
-              <span>Strength: <span class="strength" id="pwStrength" data-level="0">—</span></span>
-              <span id="pwCount">0 / 8+</span>
-            </div>
-            <div class="pw-reqs" id="pwReqs">
-              <div class="pw-req" data-req="length"><span class="mark">✓</span> At least 8 characters</div>
-              <div class="pw-req" data-req="upper"><span class="mark">✓</span> One uppercase letter</div>
-              <div class="pw-req" data-req="lower"><span class="mark">✓</span> One lowercase letter</div>
-              <div class="pw-req" data-req="number"><span class="mark">✓</span> One number</div>
-              <div class="pw-req" data-req="special"><span class="mark">✓</span> One special character</div>
-            </div>
-          </div>
-
-          {{-- Confirm Password --}}
-          <div class="field">
-            <label for="password_confirmation">Confirm Password <span class="req">*</span></label>
-            <div class="input-wrap">
-              <input type="password" id="password_confirmation" name="password_confirmation" required placeholder="Repeat your password" autocomplete="new-password" />
-              <button type="button" class="toggle" data-pw-toggle="password_confirmation" aria-label="Show password">👁</button>
-            </div>
-            <div class="pw-match" id="pwMatch"></div>
-          </div>
-        </div>
-
-        {{-- ============ SECTION 2 — ROLE-SPECIFIC ============ --}}
-        <div class="reg-section">
-          <div class="reg-section-title"><span class="num">2</span> <span id="roleSectionTitle">Student Information</span></div>
-
-          {{-- Student fields --}}
-          <div class="role-fields active" data-role-fields="student">
-            <div class="row2">
-              <div class="field">
-                <label for="date_of_birth">Date of Birth</label>
-                <input type="date" id="date_of_birth" name="date_of_birth" value="{{ old('date_of_birth') }}" />
-              </div>
-              <div class="field">
-                <label for="gender">Gender</label>
-                <select id="gender" name="gender">
-                  <option value="">— Select —</option>
-                  <option value="male" {{ old('gender')==='male'?'selected':'' }}>Male</option>
-                  <option value="female" {{ old('gender')==='female'?'selected':'' }}>Female</option>
-                  <option value="other" {{ old('gender')==='other'?'selected':'' }}>Other</option>
-                </select>
-              </div>
-            </div>
-            <div class="field">
-              <label for="class_level">Class Applying For / Current Class</label>
-              <select id="class_level" name="class_level">
-                <option value="">— Select —</option>
-                @foreach(['JSS 1','JSS 2','JSS 3','SSS 1','SSS 2','SSS 3'] as $cls)
-                  <option value="{{ $cls }}" {{ old('class_level')===$cls?'selected':'' }}>{{ $cls }}</option>
-                @endforeach
-              </select>
-            </div>
-            <div class="row2">
-              <div class="field">
-                <label for="guardian_name">Parent / Guardian Name</label>
-                <input type="text" id="guardian_name" name="guardian_name" value="{{ old('guardian_name') }}" placeholder="e.g. Mr. Emeka Okonkwo" />
-              </div>
-              <div class="field">
-                <label for="guardian_phone">Parent / Guardian Phone</label>
-                <input type="tel" id="guardian_phone" name="guardian_phone" value="{{ old('guardian_phone') }}" placeholder="+234..." />
-              </div>
-            </div>
-          </div>
-
-          {{-- Parent fields --}}
-          <div class="role-fields" data-role-fields="parent">
-            <div class="field">
-              <label for="relationship">Your Relationship to Student <span class="req">*</span></label>
-              <select id="relationship" name="relationship">
-                <option value="">— Select —</option>
-                <option value="father" {{ old('relationship')==='father'?'selected':'' }}>Father</option>
-                <option value="mother" {{ old('relationship')==='mother'?'selected':'' }}>Mother</option>
-                <option value="guardian" {{ old('relationship')==='guardian'?'selected':'' }}>Guardian</option>
-                <option value="other" {{ old('relationship')==='other'?'selected':'' }}>Other</option>
-              </select>
-            </div>
-          </div>
-
-        {{-- Staff fields --}}
-<div class="role-fields" data-role-fields="staff">
-  <div class="row2">
-    <div class="field">
-      <label for="position">Role <span class="req">*</span></label>
-      <select id="position" name="position">
-        <option value="">— Select Role —</option>
-        @foreach($roles as $r)
-          <option value="{{ $r->name }}" {{ old('position') === $r->name ? 'selected' : '' }}>
-            {{ ucwords(str_replace('_', ' ', $r->name)) }}
-          </option>
-        @endforeach
-      </select>
-    </div>
-    <div class="field">
-      <label for="department">Department <span class="req">*</span></label>
-      <select id="department" name="department">
-        <option value="">— Select Department —</option>
-        @foreach($departments as $dept)
-          <option value="{{ $dept }}" {{ old('department') === $dept ? 'selected' : '' }}>
-            {{ $dept }}
-          </option>
-        @endforeach
-      </select>
-    </div>
-  </div>
-</div>
-
-        {{-- ============ TERMS ============ --}}
-        <div class="terms-field">
-          <input type="checkbox" name="terms" id="terms" required />
-          <label for="terms">
-            I agree to the school's
-            <a href="{{ url('/legal?tab=terms') }}" target="_blank" rel="noopener">Terms of Service</a>
-            and
-            <a href="{{ url('/legal?tab=privacy') }}" target="_blank" rel="noopener">Privacy Policy</a>.
-          </label>
-        </div>
-
-        <button type="submit" class="submit-btn" id="submitBtn">
-          Create Account →
+      {{-- Role tabs --}}
+      <div class="roles" role="tablist" aria-label="Who is the account for?">
+        <button type="button" class="role" role="tab" id="tab-student" aria-controls="panel-student" data-role-tab="student" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2.5 9 2.5 12 0v-5"/></svg>
+          Student
         </button>
-      </form>
-
-      <div class="reg-footer">
-        Already have an account? <a href="/students/portal#login">Sign in here →</a>
+        <button type="button" class="role" role="tab" id="tab-parent" aria-controls="panel-parent" data-role-tab="parent" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M17.5 14c2.4 0 4 1.7 4 4.5"/></svg>
+          Parent
+        </button>
+        <button type="button" class="role" role="tab" id="tab-staff" aria-controls="panel-staff" data-role-tab="staff" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 0 2 2h13"/><path d="M9 8h6"/></svg>
+          Staff
+        </button>
       </div>
 
-    </div>
-  </div>
-</div>
-@endsection
+      {{-- ===== Student ===== --}}
+      <section class="role-panel" id="panel-student" role="tabpanel" aria-labelledby="tab-student" data-role-panel="student"
+               data-intro="Hello, please create a GWISS Portal account for a student. The details are below.">
+        <h3>For a student</h3>
+        <p class="sub">A parent or guardian can send these on the student’s behalf.</p>
+        <ul class="checklist">
+          <li data-field="Student's full name">Student’s full name</li>
+          <li data-field="Date of birth">Date of birth</li>
+          <li data-field="Gender">Gender</li>
+          <li data-field="Class (JSS 1–SSS 3)">Class <small>JSS 1 to SSS 3</small></li>
+          <li data-field="Parent/guardian name">Parent or guardian’s name</li>
+          <li data-field="Parent/guardian phone number">Parent or guardian’s phone number</li>
+          <li data-field="Email address for login details">Email address for the login details</li>
+        </ul>
+      </section>
 
-@push('scripts')
+      {{-- ===== Parent ===== --}}
+      <section class="role-panel" id="panel-parent" role="tabpanel" aria-labelledby="tab-parent" data-role-panel="parent" hidden
+               data-intro="Hello, please create a GWISS Portal account for a parent. The details are below.">
+        <h3>For a parent or guardian</h3>
+        <p class="sub">Your account lets you follow your child’s progress once it is linked to their record.</p>
+        <ul class="checklist">
+          <li data-field="My full name">Your full name</li>
+          <li data-field="Phone number">Your phone number</li>
+          <li data-field="Email address for login details">Email address for the login details</li>
+          <li data-field="Relationship to the student (father, mother, guardian)">Relationship to the student <small>Father, mother, guardian</small></li>
+          <li data-field="Child's full name">Your child’s full name</li>
+          <li data-field="Child's class">Your child’s class</li>
+          <li class="opt" data-field="Admission number (if known)">Admission number <small>If you have it</small></li>
+        </ul>
+      </section>
+
+      {{-- ===== Staff ===== --}}
+      <section class="role-panel" id="panel-staff" role="tabpanel" aria-labelledby="tab-staff" data-role-panel="staff" hidden
+               data-intro="Hello, please create a GWISS Portal account for a member of staff. The details are below.">
+        <h3>For a member of staff</h3>
+        <p class="sub">The administration will give you the access that matches your role.</p>
+        <ul class="checklist">
+          <li data-field="Full name">Full name</li>
+          <li data-field="Phone number">Phone number</li>
+          <li data-field="Email address for login details">Email address for the login details</li>
+          <li data-field="Position / role">Position or role</li>
+          <li data-field="Department">Department</li>
+          <li class="opt" data-field="Staff number (if issued)">Staff number <small>If issued</small></li>
+        </ul>
+      </section>
+
+      {{-- Ready-to-paste message (needs JS; hidden otherwise) --}}
+      <div class="tpl" id="tpl" hidden>
+        <div class="tpl-head">
+          <b>Message you can paste into the contact form</b>
+          <button type="button" class="tpl-copy" id="tplCopy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            <span>Copy message</span>
+          </button>
+        </div>
+        <pre class="tpl-body" id="tplBody"></pre>
+        <div class="tpl-status" id="tplStatus" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="actions">
+        <a class="btn btn-primary" href="{{ route('contact') }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+          Contact the school
+        </a>
+        <a class="btn btn-line" href="/students/portal#login">I already have login details</a>
+      </div>
+
+      <p class="fine"><strong>Keep your password private.</strong> The school will never ask you for it. If you received login details but they don’t work, contact the school and we’ll reset them.</p>
+    </div>
+  </main>
+</div>
+
 <script>
-(function(){
+(function () {
   'use strict';
 
-  /* ============================================================
-     ROLE TABS
-     ============================================================ */
-  const roleField = document.getElementById('roleField');
-  const tabs = document.querySelectorAll('[data-role-tab]');
-  const groups = document.querySelectorAll('[data-role-fields]');
-  const roleTitle = document.getElementById('roleSectionTitle');
+  const tabs   = [...document.querySelectorAll('[data-role-tab]')];
+  const panels = [...document.querySelectorAll('[data-role-panel]')];
+  const tpl    = document.getElementById('tpl');
+  const body   = document.getElementById('tplBody');
+  const status = document.getElementById('tplStatus');
+  const copyBtn = document.getElementById('tplCopy');
+  const valid  = tabs.map((t) => t.dataset.roleTab);
 
-  const roleTitles = {
-    student: 'Student Information',
-    parent: 'Parent Information',
-    staff: 'Staff Information'
-  };
-
-  function setRole(role){
-    if(!roleTitles[role]) role = 'student';
-    roleField.value = role;
-    tabs.forEach(t => {
-      const isActive = t.dataset.roleTab === role;
-      t.classList.toggle('active', isActive);
-      t.setAttribute('aria-selected', String(isActive));
-    });
-    groups.forEach(g => {
-      g.classList.toggle('active', g.dataset.roleFields === role);
-    });
-    if(roleTitle) roleTitle.textContent = roleTitles[role];
+  function buildMessage(panel) {
+    const lines = [...panel.querySelectorAll('[data-field]')].map((li) => li.dataset.field + ': ');
+    return panel.dataset.intro + '\n\n' + lines.join('\n') + '\n\nThank you.';
   }
 
-  tabs.forEach(t => {
+  function setRole(role, focus) {
+    if (!valid.includes(role)) role = 'student';
+    tabs.forEach((t) => {
+      const on = t.dataset.roleTab === role;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      if (on && focus) t.focus();
+    });
+    panels.forEach((p) => {
+      const on = p.dataset.rolePanel === role;
+      p.hidden = !on;
+      if (on) {
+        p.classList.remove('is-animating'); void p.offsetWidth; p.classList.add('is-animating');
+        body.textContent = buildMessage(p);
+      }
+    });
+    status.textContent = '';
+    tpl.hidden = false;
+    history.replaceState(null, '', '#' + role);
+  }
+
+  tabs.forEach((t, i) => {
     t.addEventListener('click', () => setRole(t.dataset.roleTab));
-  });
-
-  // Initial state
-  if(roleField.value) setRole(roleField.value);
-
-  /* ============================================================
-     PASSWORD SHOW / HIDE
-     ============================================================ */
-  document.querySelectorAll('[data-pw-toggle]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.dataset.pwToggle;
-      const input = document.getElementById(id);
-      if(!input) return;
-      const showing = input.type === 'text';
-      input.type = showing ? 'password' : 'text';
-      btn.textContent = showing ? '👁' : '🙈';
-      btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+    t.addEventListener('keydown', (e) => {   // arrow-key navigation for tabs
+      let n = null;
+      if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
+      if (e.key === 'ArrowLeft')  n = (i - 1 + tabs.length) % tabs.length;
+      if (n !== null) { e.preventDefault(); setRole(tabs[n].dataset.roleTab, true); }
     });
   });
 
-  /* ============================================================
-     PASSWORD STRENGTH + REQUIREMENTS
-     ============================================================ */
-  const pw = document.getElementById('password');
-  const pwMeter = document.getElementById('pwMeter');
-  const pwStrength = document.getElementById('pwStrength');
-  const pwCount = document.getElementById('pwCount');
-  const pwReqs = document.getElementById('pwReqs');
-  const pwMatch = document.getElementById('pwMatch');
-  const confirmPw = document.getElementById('password_confirmation');
-
-  const strengthLabels = ['—','Weak','Fair','Good','Strong'];
-
-  function evaluatePassword(value){
-    const reqs = {
-      length: value.length >= 8,
-      upper:  /[A-Z]/.test(value),
-      lower:  /[a-z]/.test(value),
-      number: /[0-9]/.test(value),
-      special:/[^A-Za-z0-9]/.test(value),
-    };
-    const metCount = Object.values(reqs).filter(Boolean).length;
-
-    // Strength level: 0=none, 1=weak, 2=fair, 3=good, 4=strong
-    let level = 0;
-    if(value.length > 0){
-      if(!reqs.length)             level = 1; // fails minimum → weak
-      else if(metCount <= 2)       level = 2;
-      else if(metCount === 3)      level = 3;
-      else                         level = 4;
+  copyBtn.addEventListener('click', async () => {
+    const text = body.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (err) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e2) { /* ignore */ }
+      ta.remove();
     }
-
-    return { reqs, level, metCount };
-  }
-
-  function renderReqs(reqs){
-    if(!pwReqs) return;
-    pwReqs.querySelectorAll('[data-req]').forEach(el => {
-      const key = el.dataset.req;
-      el.classList.toggle('met', !!reqs[key]);
-    });
-  }
-
-  function updateStrength(){
-    const value = pw?.value || '';
-    const { reqs, level, metCount } = evaluatePassword(value);
-
-    if(pwMeter) pwMeter.dataset.level = String(level);
-    if(pwStrength){
-      pwStrength.dataset.level = String(level);
-      pwStrength.textContent = strengthLabels[level];
-    }
-    if(pwCount){
-      pwCount.textContent = `${value.length} / 8+`;
-      pwCount.style.color = reqs.length ? '#16a34a' : 'var(--slate)';
-    }
-    renderReqs(reqs);
-
-    // Re-check match when password changes
-    checkMatch();
-  }
-
-  function checkMatch(){
-    if(!pwMatch || !pw || !confirmPw) return;
-    const v = pw.value, c = confirmPw.value;
-
-    if(!c){
-      pwMatch.textContent = '';
-      pwMatch.className = 'pw-match';
-      confirmPw.classList.remove('error','success');
-      return;
-    }
-
-    if(v === c){
-      pwMatch.innerHTML = '✓ Passwords match';
-      pwMatch.className = 'pw-match ok';
-      confirmPw.classList.remove('error');
-      confirmPw.classList.add('success');
-    } else {
-      pwMatch.innerHTML = '✗ Passwords do not match';
-      pwMatch.className = 'pw-match bad';
-      confirmPw.classList.remove('success');
-      confirmPw.classList.add('error');
-    }
-  }
-
-  if(pw){
-    pw.addEventListener('input', updateStrength);
-  }
-  if(confirmPw){
-    confirmPw.addEventListener('input', checkMatch);
-  }
-
-  // Init on load (in case browser autofilled)
-  updateStrength();
-
-  /* ============================================================
-     SUBMIT GUARD
-     ============================================================ */
-  const form = document.getElementById('registerForm');
-  const submitBtn = document.getElementById('submitBtn');
-
-  form?.addEventListener('submit', (e) => {
-    // Check password match
-    if(pw && confirmPw && pw.value !== confirmPw.value){
-      e.preventDefault();
-      confirmPw.focus();
-      pwMatch.innerHTML = '✗ Passwords do not match';
-      pwMatch.className = 'pw-match bad';
-      return;
-    }
-
-    // Check minimum requirements
-    const { reqs } = evaluatePassword(pw?.value || '');
-    if(!reqs.length || !reqs.upper || !reqs.lower || !reqs.number){
-      e.preventDefault();
-      pw?.focus();
-      return;
-    }
-
-    // Show loading state
-    if(submitBtn){
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Creating account…';
-    }
+    status.textContent = 'Copied. Paste it into the message box on the contact page, then fill in your details.';
   });
 
+  // Deep link: /register#parent or ?role=parent
+  const fromUrl = (location.hash.replace('#', '') || new URLSearchParams(location.search).get('role') || '').toLowerCase();
+  setRole(valid.includes(fromUrl) ? fromUrl : 'student');
 })();
 </script>
-@endpush
+</body>
+</html>

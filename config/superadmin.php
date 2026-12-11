@@ -21,6 +21,28 @@ return [
     // Setting rows whose key matches this pattern have their value masked.
     'masked_setting_pattern' => '/(secret|password|token|api|key)/i',
 
+    /*
+    |--------------------------------------------------------------------------
+    | Audit trail privileges
+    |--------------------------------------------------------------------------
+    | Which super admin roles may do what on the Global Audit Trails page.
+    | The role is read from the super admin's `role` attribute; accounts
+    | without one fall back to 'default_role'.
+    |
+    |  view   : see the log and entry details
+    |  export : download the (filtered) log as CSV
+    |  revert : roll back an update / restore a deleted record
+    |  prune  : permanently delete old log entries
+    */
+    'default_role' => 'owner',
+
+    'audit_roles' => [
+        'view'   => ['owner', 'admin', 'auditor'],
+        'export' => ['owner', 'admin'],
+        'revert' => ['owner'],
+        'prune'  => ['owner'],
+    ],
+
     'models' => [
 
         // ---------- People ----------

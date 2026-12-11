@@ -90,13 +90,22 @@
         </thead>
         <tbody>
           @foreach($sheets as $sheet)
-            @php 
-              $student = $sheet->student; 
-              $name = $student->name ?? (method_exists($student, 'user') ? $student->user->name : 'Unknown');
+            @php
+              $student = $sheet->student;
+              $name = 'Unknown student (ID ' . $sheet->student_id . ')';
+
+              if ($student) {
+                  $name = $student->name
+                      ?? optional($student->user ?? null)->name
+                      ?? $name;
+              }
             @endphp
             <tr style="border-bottom:1px solid var(--line);">
               <td style="padding:14px 20px; font-weight:600; vertical-align:top;">
                 {{ $name }}
+                @unless ($student)
+                  <div style="font-size:.72rem; font-weight:500; color:#b91c1c;">Student record missing</div>
+                @endunless
               </td>
               <td style="padding:14px 20px;">
                 <div style="display:flex; flex-wrap:wrap; gap:6px;">
@@ -110,7 +119,7 @@
                 </div>
               </td>
               <td style="padding:14px 20px; text-align:right; vertical-align:top; white-space:nowrap;">
-                <a href="{{ route('staff.results.student.edit', ['studentId' => $sheet->student_id, 'class_id' => $selectedClass, 'term' => $term, 'session' => $session]) }}" 
+                <a href="{{ route('staff.results.student.edit', ['studentId' => $sheet->student_id, 'class_id' => $selectedClass, 'term' => $term, 'session' => $session]) }}"
                    class="btn btn-gold" style="padding:8px 16px; font-size:.8rem;">
                   View / Edit All Scores
                 </a>

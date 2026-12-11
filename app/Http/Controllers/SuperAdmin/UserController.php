@@ -17,42 +17,89 @@ class UserController extends Controller
 {
     use Audits;
 
-    public const STATUSES = ['active', 'suspended'];
+    public const STATUSES   = ['active', 'suspended'];
+    public const ACTIVITIES = ['active7' => 'Signed in this week', 'dormant' => 'Not signed in for 30 days', 'never' => 'Never signed in', 'new' => 'Joined in last 30 days', 'norole' => 'No role assigned'];
+    public const SORTS      = ['newest' => 'Newest first', 'oldest' => 'Oldest first', 'name' => 'Name A to Z', 'login' => 'Last sign-in'];
 
     /** Role names that must never be suspended, demoted or deleted from this screen. */
     private const PROTECTED_ROLES = ['superadmin', 'super_admin'];
 
     public function index(Request $request)
     {
-        $q      = trim((string) $request->query('q', ''));
-        $roleId = $request->query('role');
-        $status = $request->query('status');
+        $q        = trim((string) $request->query('q', ''));
+        $roleId   = $request->query('role');
+        $status   = $request->query('status');
+        $activity = $request->query('activity');
+        $sort     = $request->query('sort', 'newest');
 
-        $users = User::with('role')
-            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x
-                ->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")->orWhere('phone', 'like', "%{$q}%")))
-            ->when($roleId, fn ($w) => $w->where('role_id', $roleId))
-            ->when($status, fn ($w) => $w->where('status', $status))
-            ->latest()
+        $users = $this->filtered($request)
+            ->with('role')
             ->paginate(20)
             ->withQueryString();
 
-        $roles  = Role::orderBy('name')->get();
+        $roles = Role::orderBy('name')->get();
+
+        $total     = User::count();
+        $suspended = User::where('status', 'suspended')->count();
+
         $counts = [
-            'total'     => User::count(),
-            'admins'    => User::whereHas('role', fn ($r) => $r->where('name', 'admin'))->count(),
-            'suspended' => User::where('status', 'suspended')->count(),
+            'total'      => $total,
+            'active'     => max(0, $total - $suspended),
+            'suspended'  => $suspended,
+            'admins'     => User::whereHas('role', fn ($r) => $r->where('name', 'admin'))->count(),
+            'active_7d'  => User::where('last_login_at', '>=', now()->subDays(7))->count(),
+            'dormant'    => User::where(fn ($x) => $x->whereNull('last_login_at')->orWhere('last_login_at', '<', now()->subDays(30)))->count(),
+            'never'      => User::whereNull('last_login_at')->count(),
+            'new_30d'    => User::where('created_at', '>=', now()->subDays(30))->count(),
+            'no_role'    => User::whereNull('role_id')->count(),
         ];
+
+        $roleMix = Role::withCount('users')->orderByDesc('users_count')->get()
+            ->map(fn ($r) => ['id' => $r->id, 'label' => $r->label ?: $r->name, 'count' => (int) $r->users_count])
+            ->all();
 
         return view('superadmin.users.index', [
             'users'       => $users,
             'roles'       => $roles,
             'adminRoleId' => $roles->firstWhere('name', 'admin')?->id,
             'counts'      => $counts,
+            'roleMix'     => $roleMix,
+            'recent'      => User::with('role')->latest()->take(5)->get(),
             'q'           => $q,
             'roleId'      => $roleId,
             'status'      => $status,
+            'activity'    => $activity,
+            'sort'        => $sort,
         ]);
+    }
+
+    /** Download the current (filtered) list as CSV. */
+    public function export(Request $request)
+    {
+        $query = $this->filtered($request)->with('role');
+        $safe  = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'" . $v : (string) $v; // stop spreadsheet formula injection
+
+        return response()->streamDownload(function () use ($query, $safe) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel reads names correctly
+            fputcsv($out, ['Name', 'Email', 'Phone', 'Role', 'Status', 'Joined', 'Last sign-in']);
+
+            $query->chunk(500, function ($rows) use ($out, $safe) {
+                foreach ($rows as $u) {
+                    fputcsv($out, [
+                        $safe($u->name),
+                        $safe($u->email),
+                        $safe($u->phone),
+                        $safe($u->role?->label ?: $u->role?->name ?: ''),
+                        $u->status,
+                        optional($u->created_at)->format('Y-m-d'),
+                        $u->last_login_at ? \Illuminate\Support\Carbon::parse($u->last_login_at)->format('Y-m-d H:i') : 'Never',
+                    ]);
+                }
+            });
+
+            fclose($out);
+        }, 'gwiss-users-' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**
@@ -81,6 +128,8 @@ class UserController extends Controller
                 'email'                => $user->email,
                 'role'                 => $user->role,
                 'created_at_formatted' => $user->created_at->format('M d, Y'),
+                'last_login'           => $user->last_login_at ? \Illuminate\Support\Carbon::parse($user->last_login_at)->diffForHumans() : 'Never',
+                'status'               => $user->status,
             ],
             'activities' => $activities,
         ]);
@@ -181,6 +230,51 @@ class UserController extends Controller
         return back()->with('success', "{$user->name} is now " . ($user->role->label ?: $user->role->name) . '.');
     }
 
+    /**
+     * Suspend, reactivate or change the role of several accounts at once.
+     * Your own account and super admin accounts are skipped. Deleting stays one at a time.
+     */
+    public function bulk(Request $request)
+    {
+        $data = $request->validate([
+            'ids'     => 'required|array|min:1|max:200',
+            'ids.*'   => 'integer|exists:users,id',
+            'action'  => ['required', Rule::in(['suspend', 'activate', 'role'])],
+            'role_id' => 'nullable|required_if:action,role|exists:roles,id',
+        ]);
+
+        $done = 0;
+        $skipped = 0;
+
+        foreach (User::with('role')->whereIn('id', $data['ids'])->get() as $user) {
+            if ($user->id === auth()->id() || in_array($user->role?->name, self::PROTECTED_ROLES, true)) {
+                $skipped++;
+                continue;
+            }
+
+            $oldRole   = $user->role?->label ?: $user->role?->name ?: 'no role';
+            $oldStatus = $user->status;
+
+            match ($data['action']) {
+                'suspend'  => $user->update(['status' => 'suspended']),
+                'activate' => $user->update(['status' => 'active']),
+                'role'     => $user->update(['role_id' => $data['role_id']]),
+            };
+
+            $user->load('role');
+            $this->afterStatusOrRoleChange($user, $oldRole, $oldStatus);
+            $done++;
+        }
+
+        $verb = ['suspend' => 'Suspended', 'activate' => 'Reactivated', 'role' => 'Updated the role of'][$data['action']];
+
+        if ($done === 0) {
+            return back()->with('error', 'Nothing was changed. Your own account and super admin accounts are skipped.');
+        }
+
+        return back()->with('success', "{$verb} {$done} " . Str::plural('account', $done) . ($skipped ? " ({$skipped} skipped)." : '.'));
+    }
+
     public function suspend(User $user)
     {
         $this->guardSelf($user);
@@ -199,6 +293,17 @@ class UserController extends Controller
         $this->audit('reactivated', $user, "Reactivated {$user->name}");
 
         return back()->with('success', "{$user->name} can sign in again.");
+    }
+
+    /** End every session for the account without blocking it. */
+    public function signOut(User $user)
+    {
+        $this->guardSelf($user);
+
+        $this->killSessions($user);
+        $this->audit('signed_out', $user, "Signed {$user->name} out of all sessions");
+
+        return back()->with('success', "{$user->name} has been signed out everywhere.");
     }
 
     public function resetPassword(Request $request, User $user)
@@ -246,6 +351,31 @@ class UserController extends Controller
     }
 
     /* --------------------------------------------------------- */
+
+    /** The filtered, sorted list shared by the table and the CSV export. */
+    private function filtered(Request $request)
+    {
+        $q        = trim((string) $request->query('q', ''));
+        $roleId   = $request->query('role');
+        $status   = $request->query('status');
+        $activity = $request->query('activity');
+        $sort     = $request->query('sort', 'newest');
+
+        return User::query()
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x
+                ->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")->orWhere('phone', 'like', "%{$q}%")))
+            ->when($roleId, fn ($w) => $w->where('role_id', $roleId))
+            ->when($status, fn ($w) => $w->where('status', $status))
+            ->when($activity === 'active7', fn ($w) => $w->where('last_login_at', '>=', now()->subDays(7)))
+            ->when($activity === 'dormant', fn ($w) => $w->where(fn ($x) => $x->whereNull('last_login_at')->orWhere('last_login_at', '<', now()->subDays(30))))
+            ->when($activity === 'never', fn ($w) => $w->whereNull('last_login_at'))
+            ->when($activity === 'new', fn ($w) => $w->where('created_at', '>=', now()->subDays(30)))
+            ->when($activity === 'norole', fn ($w) => $w->whereNull('role_id'))
+            ->when($sort === 'oldest', fn ($w) => $w->orderBy('created_at'))
+            ->when($sort === 'name', fn ($w) => $w->orderBy('name'))
+            ->when($sort === 'login', fn ($w) => $w->orderByDesc('last_login_at'))
+            ->when(! in_array($sort, ['oldest', 'name', 'login'], true), fn ($w) => $w->latest());
+    }
 
     /** Block actions a super admin must not perform on their own account. */
     private function guardSelf(User $user): void

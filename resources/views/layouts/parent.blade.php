@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>@yield('title', 'Parent Dashboard') Â· GWISS</title>
+<title>@yield('title', 'Parent Dashboard') &middot; GWISS</title>
 <link rel="icon" type="image/png" href="https://i.imgur.com/hVYde0j.png">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>
@@ -49,6 +49,9 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 img{max-width:100%;display:block}
 svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
+.overlay{position:fixed;inset:0;background:rgba(4,16,31,.55);opacity:0;pointer-events:none;transition:opacity .25s;z-index:55}
+body.nav-open .overlay{opacity:1;pointer-events:auto}
+
 .side{position:fixed;inset:0 auto 0 0;width:var(--side);background:var(--grad-navy);color:var(--brand-cream);display:flex;flex-direction:column;z-index:60;transition:transform .32s var(--ease);box-shadow:4px 0 24px -12px rgba(0,0,0,.35)}
 .brand{display:flex;align-items:center;gap:12px;padding:20px 18px;border-bottom:1px solid rgba(201,162,39,.22);color:#fff}
 .brand img{width:46px;height:46px}
@@ -72,6 +75,7 @@ svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 .top-brand img{width:36px;height:36px}
 .sp{flex:1}
 .chip{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:12px;background:var(--bg-tint);border:1px solid var(--line);font-size:.8rem;font-weight:600;color:var(--ink);white-space:nowrap}
+select.chip{appearance:none;-webkit-appearance:none;padding-right:30px;background-image:url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B748A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'/%3e%3c/svg%3e");background-repeat:no-repeat;background-position:right 10px center;background-size:13px;cursor:pointer;font-family:var(--body)}
 .user{position:relative}
 .user-btn{display:flex;align-items:center;gap:10px;height:46px;padding:0 10px 0 4px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--brand-navy),var(--brand-navy-soft));color:var(--brand-gold-light);display:grid;place-items:center;font-weight:700;font-size:.82rem;border:2px solid var(--brand-gold)}
@@ -122,10 +126,27 @@ svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 
 @php
   $user = auth()->user();
-  $initials = collect(explode(' ', trim($user->name ?? 'Parent')))->filter()->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->take(2)->implode('');
-  $child = $user->children()->first();
-  $childName = $child ? $child->name : 'No Child Linked';
-  
+  $initials = collect(explode(' ', trim($user->name ?? 'Parent')))
+      ->filter()
+      ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
+      ->take(2)->implode('');
+
+  // Resolve linked students through the parent record (parent_student pivot),
+  // eager-load the login user so names render, and de-dupe.
+  $parentRecord = \App\Models\ParentModel::where('user_id', $user->id)->first();
+
+  $linkedStudents = $parentRecord
+      ? $parentRecord->students()->with('user')->get()->unique('id')->values()
+      : collect();
+
+  // Active child ¡ª looked up by STUDENT id (?child=STUDENT_ID) to match the controller
+  $activeStudent = $linkedStudents->firstWhere('id', (int) request('child'))
+      ?? $linkedStudents->first();
+
+  $childName = $activeStudent
+      ? ($activeStudent->user->name ?? $activeStudent->full_name)
+      : 'No Child Linked';
+
   $nav = [
     'Overview' => [
       ['Dashboard', 'i-home', 'portal/parent', 'portal/parent'],
@@ -181,10 +202,29 @@ svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-l
   <header class="top">
     <button class="icon-btn burger" id="burger" onclick="document.body.classList.toggle('nav-open')"><svg class="i"><use href="#i-menu"/></svg></button>
     <a href="{{ url('/portal/parent') }}" class="top-brand"><img src="https://i.imgur.com/hVYde0j.png" alt=""></a>
-    
+
     <span class="sp"></span>
 
-    <span class="chip" style="margin-right:12px;"><svg class="i"><use href="#i-user"/></svg>Child: {{ $childName }}</span>
+    {{-- Child switcher --}}
+    @if($linkedStudents->count() > 1)
+      <form method="GET" action="{{ url()->current() }}" style="display:inline-flex;">
+        @foreach(request()->except(['child', 'page']) as $k => $v)
+          <input type="hidden" name="{{ $k }}" value="{{ $v }}">
+        @endforeach
+        <select name="child" class="chip" onchange="this.form.submit()" aria-label="Switch child">
+          @foreach($linkedStudents as $s)
+            <option value="{{ $s->id }}" @selected($s->id === $activeStudent?->id)>
+              {{ $s->user->name ?? $s->full_name }}
+            </option>
+          @endforeach
+        </select>
+      </form>
+    @else
+      <span class="chip" style="margin-right:12px;">
+        <svg class="i"><use href="#i-user"/></svg>
+        {{ $activeStudent ? 'Child: ' . $childName : 'No Child Linked' }}
+      </span>
+    @endif
 
     <div class="user">
       <button class="user-btn" id="userBtn" onclick="document.getElementById('userMenu').classList.toggle('show')">
@@ -205,11 +245,12 @@ svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 
   <main class="page" id="content">
     @if (session('status'))<div class="alert ok">{{ session('status') }}</div>@endif
+    @if ($errors->any())<div class="alert bad">{{ $errors->first() }}</div>@endif
     @yield('content')
   </main>
 
   <footer class="foot">
-    <span>Â© {{ date('Y') }} God's Wisdom International Secondary School Â· Parent</span>
+    <span>&copy; {{ date('Y') }} God's Wisdom International Secondary School &middot; Parent</span>
     <span>Powered by TEKTAWA LIMITED</span>
   </footer>
 </div>

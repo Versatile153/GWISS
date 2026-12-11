@@ -38,73 +38,113 @@ class UsersController extends Controller
         return view('admin.users.create', compact('roles', 'departments'));
     }
 
-    public function store(Request $request)
-    {
-        $data = $request->validate([
-            'name'      => 'required|string|max:255',
-            'email'     => 'required|email|unique:users,email',
-            'phone'     => 'nullable|string|max:20',
-            'password'  => ['required', 'confirmed', Password::min(8)],
-            'role_id'   => 'required|exists:roles,id',
-            'status'    => 'required|in:active,pending,suspended',
-            'position'  => 'nullable|string|max:255',
-            'department'=> 'nullable|string|max:255',
-        ]);
+   
+public function store(Request $request)
+{
+    $data = $request->validate([
+        'name'       => 'required|string|max:255',
+        'email'      => 'required|email|unique:users,email',
+        'phone'      => 'nullable|string|max:20',
+        'password'   => ['nullable', Password::min(8)],
+        'role_id'    => 'required|exists:roles,id',
+        'status'     => 'required|in:active,pending,suspended',
+        'position'   => 'nullable|string|max:255',
+        'department' => 'nullable|string|max:255',
+        'send_email' => 'nullable|boolean',
+    ]);
 
-        try {
-            DB::transaction(function () use ($data) {
-                $role = Role::findOrFail($data['role_id']);
+    $sendEmail = $request->boolean('send_email');
+    $plain     = ! empty($data['password']) ? $data['password'] : PasswordGenerator::make();
 
-                $user = User::create([
-                    'name'     => $data['name'],
-                    'email'    => $data['email'],
-                    'phone'    => $data['phone'] ?? null,
-                    'password' => Hash::make($data['password']),
-                    'role_id'  => $role->id,
-                    'status'   => $data['status'],
+    try {
+        $created = DB::transaction(function () use ($data, $plain) {
+            $role = Role::findOrFail($data['role_id']);
+
+            $user = User::create([
+                'name'     => $data['name'],
+                'email'    => $data['email'],
+                'phone'    => $data['phone'] ?? null,
+                'password' => Hash::make($plain),
+                'role_id'  => $role->id,
+                'status'   => $data['status'],
+            ]);
+
+            $parts     = explode(' ', trim($data['name']), 2);
+            $admission = null;
+
+            if ($role->name === 'student') {
+                $admission = 'GWISS/' . date('Y') . '/' . str_pad($user->id, 4, '0', STR_PAD_LEFT);
+
+                Student::create([
+                    'user_id'          => $user->id,
+                    'admission_number' => $admission,
+                    'first_name'       => $parts[0] ?? $data['name'],
+                    'last_name'        => $parts[1] ?? '',
+                    'class_level'      => 'JSS 1',
+                    'gender'           => 'other',
+                    'date_of_birth'    => now()->subYears(12),
+                    'guardian_name'    => 'Pending Update',
+                    'guardian_phone'   => '0000000000',
                 ]);
+            } elseif ($role->name === 'staff') {
+                Staff::create([
+                    'user_id'      => $user->id,
+                    'staff_number' => 'GWISS/STF/' . str_pad($user->id, 4, '0', STR_PAD_LEFT),
+                    'first_name'   => $parts[0] ?? $data['name'],
+                    'last_name'    => $parts[1] ?? '',
+                    'position'     => $data['position'] ?? 'Teacher',
+                    'department'   => $data['department'] ?? 'General',
+                ]);
+            } elseif ($role->name === 'parent') {
+                ParentModel::create([
+                    'user_id'      => $user->id,
+                    'first_name'   => $parts[0] ?? $data['name'],
+                    'last_name'    => $parts[1] ?? '',
+                    'relationship' => 'guardian',
+                    'phone'        => $data['phone'] ?? '0000000000',
+                ]);
+            }
 
-                $parts = explode(' ', trim($data['name']), 2);
+            return ['user' => $user, 'role' => $role, 'admission' => $admission];
+        });
+    } catch (\Throwable $e) {
+        report($e);
 
-                if ($role->name === 'student') {
-                    Student::create([
-                        'user_id'          => $user->id,
-                        'admission_number' => 'GWISS/' . date('Y') . '/' . str_pad($user->id, 4, '0', STR_PAD_LEFT),
-                        'first_name'       => $parts[0] ?? $data['name'],
-                        'last_name'        => $parts[1] ?? '',
-                        'class_level'      => 'JSS 1',
-                        'gender'           => 'other',
-                        'date_of_birth'    => now()->subYears(12),
-                        'guardian_name'    => 'Pending Update',
-                        'guardian_phone'   => '0000000000',
-                    ]);
-                } elseif ($role->name === 'staff') {
-                    Staff::create([
-                        'user_id'      => $user->id,
-                        'staff_number' => 'GWISS/STF/' . str_pad($user->id, 4, '0', STR_PAD_LEFT),
-                        'first_name'   => $parts[0] ?? $data['name'],
-                        'last_name'    => $parts[1] ?? '',
-                        'position'     => $data['position'] ?? 'Teacher',
-                        'department'   => $data['department'] ?? 'General',
-                    ]);
-                } elseif ($role->name === 'parent') {
-                    ParentModel::create([
-                        'user_id'      => $user->id,
-                        'first_name'   => $parts[0] ?? $data['name'],
-                        'last_name'    => $parts[1] ?? '',
-                        'relationship' => 'guardian',
-                        'phone'        => $data['phone'] ?? '0000000000',
-                    ]);
-                }
-            });
+        return back()
+            ->withErrors(['error' => 'Could not create user: ' . $e->getMessage()])
+            ->withInput();
+    }
 
-            return redirect()->route('portal.admin.users')
-                ->with('status', 'User created successfully.');
+    $user    = $created['user'];
+    $emailed = false;
+
+    if ($sendEmail) {
+        try {
+            Mail::to($user->email)->queue(new StaffCredentialsMail($user, $plain));
+            $user->forceFill(['credentials_sent_at' => now()])->save();
+            $emailed = true;
         } catch (\Throwable $e) {
-            return back()->withErrors(['error' => 'Could not create user: ' . $e->getMessage()])->withInput();
+            report($e); // the account exists; the admin can still copy the details below
         }
     }
 
+    session()->flash('created_credentials', [
+        'name'             => $user->name,
+        'role'             => ucwords(str_replace('_', ' ', $created['role']->name)),
+        'email'            => $user->email,
+        'password'         => $plain,
+        'admission_number' => $created['admission'],
+        'emailed'          => $emailed,
+    ]);
+
+    $message = match (true) {
+        $emailed   => 'User created and login details emailed to ' . $user->email . '.',
+        $sendEmail => 'User created, but the email could not be queued. Copy the details below and send them yourself.',
+        default    => 'User created successfully.',
+    };
+
+    return redirect()->route('portal.admin.users.create')->with('status', $message);
+}
     /* =========================================================
      |  SHOW / EDIT / UPDATE / DESTROY
      | ========================================================= */

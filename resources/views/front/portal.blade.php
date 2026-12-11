@@ -1,54 +1,11 @@
 @php
-    /* Everything that changes with the selected role lives here. */
-    $roles = [
-        'student' => [
-            'tab'   => 'Student',
-            'title' => 'Student login',
-            'sub'   => 'Use your admission number and password to sign in.',
-            'label' => 'Admission number or email',
-            'ph'    => 'e.g. GWISS/2026/0123',
-            'panel' => 'With a student account',
-            'about' => 'Everything a GWISS scholar needs to stay on top of studies.',
-            'can'   => ['View results and report cards', 'Check your class timetable', 'Open assignments and resources', 'See fee status and receipts'],
-        ],
-        'parent' => [
-            'tab'   => 'Parent',
-            'title' => 'Parent or guardian login',
-            'sub'   => 'Use the email linked to your child\'s enrolment.',
-            'label' => 'Email address',
-            'ph'    => 'you@example.com',
-            'panel' => 'With a parent account',
-            'about' => 'Stay close to your child\'s progress, from anywhere.',
-            'can'   => ['Track academic performance', 'Monitor attendance', 'Pay school fees online', 'Message teachers and staff'],
-        ],
-        'staff' => [
-            'tab'   => 'Staff',
-            'title' => 'Staff or teacher login',
-            'sub'   => 'Use your staff email and password to open the staff portal.',
-            'label' => 'Email address',
-            'ph'    => 'staff.name@gwiss.edu.ng',
-            'panel' => 'With a staff account',
-            'about' => 'Tools for teaching, grading and staying in step with the school.',
-            'can'   => ['Enter scores and grades', 'Mark attendance', 'Upload lesson resources', 'Communicate with parents'],
-        ],
-        'admin' => [
-            'tab'   => 'Admin',
-            'title' => 'Administrator login',
-            'sub'   => 'Admin access needs higher permissions. Ask the ICT office to set you up.',
-            'label' => 'Email address',
-            'ph'    => 'admin@gwiss.edu.ng',
-            'panel' => 'With an administrator account',
-            'about' => 'Full oversight of the school\'s operations from one dashboard.',
-            'can'   => ['Manage users and roles', 'Oversee admissions and fees', 'Publish news and announcements', 'Generate school-wide reports'],
-        ],
+    /* What each kind of account can do. Shown as information only: the sign-in form is the same for everyone. */
+    $groups = [
+        'Students' => ['View results and report cards', 'Check your class timetable', 'Open assignments and resources', 'See fee status and receipts'],
+        'Parents'  => ['Track academic performance', 'Monitor attendance', 'Pay school fees online', 'Message teachers and staff'],
+        'Staff'    => ['Enter scores and grades', 'Mark attendance', 'Upload lesson resources', 'Communicate with parents'],
+        'Admins'   => ['Manage users and roles', 'Oversee admissions and fees', 'Publish news and announcements', 'Generate school-wide reports'],
     ];
-
-    // Keep the chosen role after a failed sign-in, and honour links like ?role=parent#login
-    $role = old('role', request()->query('role', 'student'));
-    if (! is_string($role) || ! isset($roles[$role])) {
-        $role = 'student';
-    }
-    $active = $roles[$role];
 
     $to = fn (string $name, string $fallback) => \Illuminate\Support\Facades\Route::has($name) ? route($name) : url($fallback);
 @endphp
@@ -56,15 +13,15 @@
 @extends('layouts.app')
 
 @section('title', 'Portal — God\'s Wisdom International Secondary School')
-@section('meta_description', 'Secure login portal for GWISS students, parents, staff and administrators. Access results, fees, timetable, attendance and school communications in one place.')
-@section('og_title', 'GWISS Portal — Student, Parent, Staff & Admin Login')
-@section('og_description', 'One secure portal for the entire GWISS community. Sign in to access results, fees, timetable, attendance and more.')
+@section('meta_description', 'Secure login portal for GWISS students, parents, staff and administrators. Sign in with your email or admission number to access results, fees, timetable, attendance and school communications.')
+@section('og_title', 'GWISS Portal — One Sign-in for Everyone')
+@section('og_description', 'One secure portal for the entire GWISS community. Sign in with your email or admission number.')
 
 @push('styles')
 <style>
 /* ============================================================
-   PORTAL PAGE — GWISS. The sign-in card is the school doorway:
-   the same arch motif as the landing and About pages.
+   PORTAL PAGE — GWISS. One sign-in for every role. The card is
+   the school doorway: the same arch motif as the other pages.
    ============================================================ */
 .portal-page{
   --navy:#0A1F44; --night:#061530; --gold:#D4AF37; --gold-light:#F0D77A; --gold-deep:#7D600F;
@@ -77,12 +34,12 @@
 }
 .portal-page *,.portal-page *::before,.portal-page *::after{ box-sizing:border-box; }
 .portal-page [hidden]{ display:none !important; }
-.portal-page h1,.portal-page h2,.portal-page h3,.portal-page p{ margin:0; }
-.portal-page h1,.portal-page h2,.portal-page h3{ font-family:var(--head); font-weight:700; line-height:1.12; letter-spacing:-.015em; text-wrap:balance; color:inherit; }
-.portal-page p,.portal-page li,.portal-page a{ overflow-wrap:break-word; }
+.portal-page :is(h1,h2,h3,p,ul,dl){ margin:0; }
+.portal-page :is(h1,h2,h3){ font-family:var(--head); font-weight:700; line-height:1.12; letter-spacing:-.015em; text-wrap:balance; color:inherit; }
+.portal-page :is(p,li,a){ overflow-wrap:break-word; }
 .portal-page img{ display:block; max-width:100%; }
 .portal-page a{ color:inherit; }
-.portal-page button,.portal-page input{ font-family:inherit; }
+.portal-page :is(button,input){ font-family:inherit; }
 .portal-page button{ cursor:pointer; }
 .portal-page :focus-visible{ outline:3px solid var(--gold); outline-offset:3px; }
 .pt-wrap{ width:min(1180px, 100% - 2 * var(--gutter)); margin-inline:auto; }
@@ -100,15 +57,14 @@
 .pt-intro h1{ font-size:clamp(2.8rem,5.6vw,5rem); line-height:1; max-width:11ch; }
 .pt-intro > p{ margin-top:22px; max-width:50ch; font-size:1.08rem; color:#D3DAEA; }
 
+/* Who it is for: information only */
 .pt-roles{ grid-area:roles; border-top:1px solid rgba(212,175,55,.4); padding-top:32px; }
-.pt-role{ animation:pt-in .35s ease; }
-@keyframes pt-in{ from{ opacity:0; transform:translateY(8px); } }
-.pt-role h2{ font-size:2rem; color:var(--gold-light); }
-.pt-role p{ margin-top:8px; color:#C3CCE0; }
-.pt-role ul{ list-style:none; margin:22px 0 0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px; }
-.pt-role li{ position:relative; padding-left:26px; font-size:.95rem; line-height:1.5; }
-.pt-role li::before{ content:''; position:absolute; left:5px; top:4px; width:6px; height:11px; border:solid var(--gold); border-width:0 2px 2px 0; transform:rotate(45deg); }
-.pt-motto{ margin-top:36px !important; font-family:var(--script); font-size:1.9rem; color:var(--gold-light); }
+.pt-roles-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px 36px; }
+.pt-roles h2{ font-size:1.55rem; color:var(--gold-light); }
+.pt-roles ul{ list-style:none; margin:12px 0 0; padding:0; display:grid; gap:8px; }
+.pt-roles li{ position:relative; padding-left:24px; font-size:.93rem; line-height:1.45; color:#D3DAEA; }
+.pt-roles li::before{ content:''; position:absolute; left:4px; top:4px; width:6px; height:11px; border:solid var(--gold); border-width:0 2px 2px 0; transform:rotate(45deg); }
+.pt-motto{ margin-top:32px !important; font-family:var(--script); font-size:1.9rem; color:var(--gold-light); }
 
 /* The doorway card */
 .pt-door{ grid-area:login; position:relative; padding-top:24px; scroll-margin-top:calc(var(--pt-top) + 16px); }
@@ -116,29 +72,25 @@
 .pt-door::before{ inset:12px -14px 40px; }
 .pt-door::after{ inset:0 -28px 40px; border-color:rgba(212,175,55,.25); }
 .pt-door::before,.pt-door::after{ -webkit-mask-image:linear-gradient(#000 55%,transparent); mask-image:linear-gradient(#000 55%,transparent); }
-.pt-card{ position:relative; z-index:1; background:var(--white); color:var(--navy); padding:18px clamp(20px,4vw,40px) 24px; border-radius:50% 50% var(--r-l) var(--r-l) / 108px 108px var(--r-l) var(--r-l); box-shadow:0 40px 80px -32px rgba(0,0,0,.6); }
-.pt-logo{ width:64px; height:64px; margin:0 auto 14px; object-fit:contain; }
+.pt-card{ position:relative; z-index:1; background:var(--white); color:var(--navy); padding:18px clamp(20px,4vw,40px) 26px; border-radius:50% 50% var(--r-l) var(--r-l) / 108px 108px var(--r-l) var(--r-l); box-shadow:0 40px 80px -32px rgba(0,0,0,.6); }
+.pt-logo{ width:64px; height:64px; margin:0 auto 12px; object-fit:contain; }
+.pt-card h2{ font-size:2rem; text-align:center; }
+.pt-sub{ margin:6px auto 20px !important; max-width:44ch; text-align:center; font-size:.92rem; line-height:1.55; color:var(--muted); }
 
-.pt-tabs{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:5px; margin-bottom:16px; background:var(--mist); border-radius:99px; }
-.pt-tabs button{ min-height:44px; padding:8px 4px; border:0; border-radius:99px; background:transparent; color:var(--muted); font-size:.88rem; font-weight:600; transition:background-color .2s,color .2s; }
-.pt-tabs button:hover{ color:var(--navy); background:var(--white); }
-.pt-tabs button[aria-selected="true"]{ background:var(--navy); color:var(--white); }
-
-.pt-card h2{ font-size:1.9rem; text-align:center; }
-.pt-sub{ margin:4px auto 16px !important; max-width:48ch; text-align:center; font-size:.9rem; line-height:1.5; color:var(--muted); }
 .pt-alert{ margin-bottom:20px; padding:12px 16px; border:1px solid; border-radius:var(--r-s); font-size:.9rem; line-height:1.55; }
 .pt-alert ul{ margin:6px 0 0; padding-left:18px; }
 .pt-alert.success{ background:#ECFDF5; border-color:#A7F3D0; color:#065F46; }
 .pt-alert.error{ background:#FEF2F2; border-color:#FECACA; color:#991B1B; }
 
-.pt-field{ margin-bottom:14px; }
-.pt-field label{ display:block; margin-bottom:4px; font-size:.9rem; font-weight:600; }
+.pt-field{ margin-bottom:16px; }
+.pt-field label{ display:block; margin-bottom:5px; font-size:.9rem; font-weight:600; }
 .pt-input{ position:relative; }
 .portal-page .pt-input input{ display:block; width:100%; min-height:52px; margin:0; padding:12px 16px; border:1.5px solid #C9CFDC; border-radius:var(--r-s); background:var(--white); color:var(--navy); font-size:16px; /* stops iOS zoom */ transition:border-color .2s,box-shadow .2s; }
 .portal-page .pt-input input::placeholder{ color:#7C86A0; opacity:1; }
 .portal-page .pt-input input:focus{ outline:none; border-color:var(--navy); box-shadow:0 0 0 4px rgba(212,175,55,.4); }
 .portal-page .pt-input input[aria-invalid="true"]{ border-color:#B91C1C; }
 .portal-page .pt-input.has-eye input{ padding-right:60px; }
+.pt-hint{ margin-top:6px !important; font-size:.82rem; line-height:1.45; color:var(--muted); }
 .pt-eye{ position:absolute; right:5px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:44px; height:42px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--muted); }
 .pt-eye:hover{ background:var(--mist); color:var(--navy); }
 .pt-eye svg{ width:22px; height:22px; }
@@ -158,9 +110,9 @@
 .portal-page .pt-line:hover{ background:var(--white); color:var(--navy); }
 .pt-submit{ width:100%; }
 .pt-submit:disabled{ opacity:.65; cursor:progress; }
-.pt-foot{ margin-top:14px !important; text-align:center; font-size:.9rem; color:var(--muted); }
+
+.pt-foot{ margin-top:18px !important; padding-top:16px; border-top:1px solid var(--line); text-align:center; font-size:.9rem; line-height:1.55; color:var(--muted); }
 .portal-page .pt-foot a{ color:var(--navy); font-weight:600; text-underline-offset:4px; }
-.pt-foot-help{ margin-top:4px !important; }
 
 /* ---------- HELP ---------- */
 .pt-help{ padding-block:clamp(64px,8vw,104px); scroll-margin-top:var(--pt-top); }
@@ -190,22 +142,22 @@
   .pt-intro h1,.pt-intro > p{ margin-inline:auto; }
   .pt-intro h1{ max-width:none; }
   .pt-intro > p{ margin-top:16px; }
-  .pt-door,.pt-roles{ width:100%; max-width:520px; margin-inline:auto; }
-  .pt-door{ padding-top:0; }
+  .pt-door{ width:100%; max-width:520px; margin-inline:auto; padding-top:0; }
   .pt-door::before,.pt-door::after{ display:none; }
   .pt-help-head,.pt-help-grid{ grid-template-columns:minmax(0,1fr); }
   .pt-help-grid article,.pt-help-grid article + article{ padding:28px 0; border-left:0; }
 }
+@media (max-width:640px){
+  .pt-roles-grid{ grid-template-columns:minmax(0,1fr); }
+}
 @media (max-width:480px){
   .pt-card{ padding-inline:18px; border-radius:50% 50% var(--r-l) var(--r-l) / 90px 90px var(--r-l) var(--r-l); }
-  .pt-tabs button{ font-size:.82rem; }
   .pt-hero{ padding-top:calc(24px + var(--pt-overlap)); }
   .pt-grid{ row-gap:24px; }
   .pt-intro h1{ font-size:2.35rem; }
   .pt-crumb{ margin-bottom:12px; }
   .pt-intro > p{ display:none; }
-  .pt-card h2{ font-size:1.65rem; }
-  .pt-role ul{ grid-template-columns:minmax(0,1fr); }
+  .pt-card h2{ font-size:1.7rem; }
   .pt-actions,.pt-actions .pt-btn{ width:100%; }
 }
 @media (prefers-reduced-motion:reduce){
@@ -228,94 +180,93 @@
           <span aria-current="page">Portal</span>
         </nav>
         <h1>One Portal, Every Role.</h1>
-        <p>Students, parents, staff and administrators sign in here for results, fees, timetables, attendance and school messages.</p>
+        <p>Students, parents, staff and administrators all sign in from the same place, for results, fees, timetables, attendance and school messages.</p>
       </div>
 
+      {{-- Single sign-in form for every role --}}
       <div class="pt-door" id="login">
         <div class="pt-card">
           <img class="pt-logo" src="https://i.imgur.com/hVYde0j.png" alt="God's Wisdom International Secondary School logo" width="64" height="64" referrerpolicy="no-referrer" onerror="this.hidden=true">
 
-          <div class="pt-tabs" role="tablist" aria-label="Choose your role">
-            @foreach($roles as $key => $item)
-              <button type="button" role="tab" id="tab-{{ $key }}" data-tab="{{ $key }}" aria-controls="loginPanel"
-                      aria-selected="{{ $key === $role ? 'true' : 'false' }}" tabindex="{{ $key === $role ? '0' : '-1' }}">{{ $item['tab'] }}</button>
-            @endforeach
-          </div>
+          <h2>Sign in to your portal</h2>
+          <p class="pt-sub">Students sign in with their admission number. Parents, staff and administrators use their email address.</p>
 
-          <div id="loginPanel" role="tabpanel" aria-labelledby="tab-{{ $role }}">
-            <h2 id="loginTitle">{{ $active['title'] }}</h2>
-            <p class="pt-sub" id="loginSub">{{ $active['sub'] }}</p>
+          @if(session('status'))
+            <div class="pt-alert success" role="status">{{ session('status') }}</div>
+          @endif
 
-            @if(session('status'))
-              <div class="pt-alert success" role="status">{{ session('status') }}</div>
-            @endif
+          @if($errors->any())
+            <div class="pt-alert error" role="alert">
+              <strong>Sign-in did not work:</strong>
+              <ul>
+                @foreach($errors->all() as $error)
+                  <li>{{ $error }}</li>
+                @endforeach
+              </ul>
+            </div>
+          @endif
 
-            @if($errors->any())
-              <div class="pt-alert error" role="alert">
-                <strong>Sign-in did not work:</strong>
-                <ul>
-                  @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                  @endforeach
-                </ul>
+          <form method="POST" action="{{ $to('login.attempt', '/login') }}" id="loginForm" novalidate>
+            @csrf
+
+            <div class="pt-field">
+              <label for="loginId">Email or admission number</label>
+              <div class="pt-input">
+                <input type="text" id="loginId" name="login" value="{{ old('login') }}" required
+                       autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
+                       placeholder="you@example.com or GWISS/2026/0123"
+                       aria-describedby="loginHint" @if($errors->has('login')) aria-invalid="true" @endif>
               </div>
-            @endif
+              <p class="pt-hint" id="loginHint">Students: type your admission number exactly as it appears on your admission letter.</p>
+            </div>
 
-            <form method="POST" action="{{ $to('login.attempt', '/login') }}" id="loginForm" novalidate>
-              @csrf
-              <input type="hidden" name="role" id="roleInput" value="{{ $role }}">
-
-              <div class="pt-field">
-                <label for="loginId" id="loginIdLabel">{{ $active['label'] }}</label>
-                <div class="pt-input">
-                  <input type="text" id="loginId" name="email" value="{{ old('email') }}" required
-                         autocomplete="username" autocapitalize="none" spellcheck="false"
-                         placeholder="{{ $active['ph'] }}" @if($errors->has('email')) aria-invalid="true" @endif>
-                </div>
+            <div class="pt-field">
+              <label for="loginPw">Password</label>
+              <div class="pt-input has-eye">
+                <input type="password" id="loginPw" name="password" required autocomplete="current-password"
+                       placeholder="Enter your password" @if($errors->has('password')) aria-invalid="true" @endif>
+                <button type="button" class="pt-eye" id="pwToggle" aria-label="Show password" aria-pressed="false">
+                  <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+                </button>
               </div>
+              <p class="pt-caps" id="capsNote" role="status" hidden>Caps Lock is on.</p>
+            </div>
 
-              <div class="pt-field">
-                <label for="loginPw">Password</label>
-                <div class="pt-input has-eye">
-                  <input type="password" id="loginPw" name="password" required autocomplete="current-password"
-                         placeholder="Enter your password" @if($errors->has('password')) aria-invalid="true" @endif>
-                  <button type="button" class="pt-eye" id="pwToggle" aria-label="Show password" aria-pressed="false">
-                    <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-                    <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
-                  </button>
-                </div>
-                <p class="pt-caps" id="capsNote" role="status" hidden>Caps Lock is on.</p>
-              </div>
+            <div class="pt-options">
+              <label>
+                <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
+                <span>Remember me</span>
+              </label>
+              <a href="{{ $to('password.request', '/password/reset') }}">Forgot password?</a>
+            </div>
 
-              <div class="pt-options">
-                <label>
-                  <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
-                  <span>Remember me</span>
-                </label>
-                <a href="{{ $to('password.request', '/password/reset') }}">Forgot password?</a>
-              </div>
+            <button type="submit" class="pt-btn pt-gold pt-submit" id="loginSubmit">Sign in</button>
 
-              <button type="submit" class="pt-btn pt-gold pt-submit" id="loginSubmit">Sign in</button>
-
-              <p class="pt-foot">No account yet? <a href="{{ $to('register', '/register') }}#apply">Create one</a></p>
-              <p class="pt-foot pt-foot-help"><a href="#help">Need help signing in?</a></p>
-            </form>
-          </div>
+            <p class="pt-foot">
+              Don’t have an account yet? The school creates it for you.<br>
+              <a href="{{ $to('register', '/register') }}">See how to get one</a>
+              &middot;
+              <a href="{{ $to('contact', '/contact') }}">Contact the school</a>
+            </p>
+          </form>
         </div>
       </div>
 
+      {{-- What the portal offers each group (information only) --}}
       <div class="pt-roles" id="roles">
-        @foreach($roles as $key => $item)
-          <div class="pt-role" data-panel="{{ $key }}" @if($key !== $role) hidden @endif>
-            <h2>{{ $item['panel'] }}</h2>
-            <p>{{ $item['about'] }}</p>
-            <ul>
-              @foreach($item['can'] as $line)
-                <li>{{ $line }}</li>
-              @endforeach
-            </ul>
-          </div>
-        @endforeach
+        <div class="pt-roles-grid">
+          @foreach($groups as $name => $items)
+            <section>
+              <h2>{{ $name }}</h2>
+              <ul>
+                @foreach($items as $line)
+                  <li>{{ $line }}</li>
+                @endforeach
+              </ul>
+            </section>
+          @endforeach
+        </div>
         <p class="pt-motto">In God We Trust</p>
       </div>
 
@@ -326,25 +277,25 @@
   <section class="pt-help" id="help">
     <div class="pt-wrap">
       <div class="pt-help-head">
-        <h2>We're here to help.</h2>
-        <p>If you can't find your login details or need a password reset, reach us through any of these.</p>
+        <h2>We’re here to help.</h2>
+        <p>If you can’t find your login details or need a password reset, reach us through any of these.</p>
       </div>
 
       <div class="pt-help-grid">
         <article>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.500"/><path d="M11.200 11.800L20 3M16 7l3 3M13.500 9.500l2 2"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16 7l3 3M13.5 9.5l2 2"/></svg>
           <h3>Forgot your password?</h3>
           <p>Ask for a reset link and follow the instructions sent to your email.</p>
           <a href="{{ $to('password.request', '/password/reset') }}">Reset password</a>
         </article>
         <article>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>
           <h3>Call the ICT office</h3>
           <p>Speak to our ICT team during school hours. They can verify your account and reset your details.</p>
           <a href="tel:+2340000000000">+234 000 000 0000</a>
         </article>
         <article>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
           <h3>Email support</h3>
           <p>Include your full name and admission number or staff ID so we can help you faster.</p>
           <a href="mailto:support@gwiss.edu.ng">support@gwiss.edu.ng</a>
@@ -358,7 +309,7 @@
     <div class="pt-wrap">
       <div>
         <h2>Not part of GWISS yet?</h2>
-        <p>Apply for admission. You'll get portal access as soon as your enrolment is confirmed.</p>
+        <p>Apply for admission. Once your enrolment is confirmed, the school creates your portal account and emails your login details.</p>
       </div>
       <div class="pt-actions">
         <a href="{{ $to('admissions', '/admissions') }}#apply" class="pt-btn pt-gold">Apply for admission</a>
@@ -377,40 +328,7 @@
 
   var page = document.getElementById('portalPage');
   if (!page) return;
-
-  var roles   = @json($roles);
-  var tabs    = Array.prototype.slice.call(page.querySelectorAll('.pt-tabs [role="tab"]'));
-  var panels  = page.querySelectorAll('[data-panel]');
-  var byId    = function (id) { return document.getElementById(id); };
-
-  /* Role tabs: update the form and the "what you can do" list */
-  function setRole(role) {
-    if (!roles[role]) return;
-    tabs.forEach(function (tab) {
-      var on = tab.dataset.tab === role;
-      tab.setAttribute('aria-selected', String(on));
-      tab.setAttribute('tabindex', on ? '0' : '-1');
-    });
-    panels.forEach(function (panel) { panel.hidden = panel.dataset.panel !== role; });
-    byId('loginTitle').textContent   = roles[role].title;
-    byId('loginSub').textContent     = roles[role].sub;
-    byId('loginIdLabel').textContent = roles[role].label;
-    byId('loginId').placeholder      = roles[role].ph;
-    byId('roleInput').value          = role;
-    byId('loginPanel').setAttribute('aria-labelledby', 'tab-' + role);
-  }
-
-  tabs.forEach(function (tab, i) {
-    tab.addEventListener('click', function () { setRole(tab.dataset.tab); });
-    tab.addEventListener('keydown', function (e) {
-      var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-      if (!step) return;
-      e.preventDefault();
-      var next = tabs[(i + step + tabs.length) % tabs.length];
-      next.focus();
-      setRole(next.dataset.tab);
-    });
-  });
+  var byId = function (id) { return document.getElementById(id); };
 
   /* Password: show or hide, and warn about Caps Lock */
   var password = byId('loginPw');
@@ -427,6 +345,12 @@
     });
   });
   password.addEventListener('blur', function () { byId('capsNote').hidden = true; });
+
+  /* Trim stray spaces from the email or admission number before sending */
+  var loginId = byId('loginId');
+  byId('loginForm').addEventListener('submit', function () {
+    loginId.value = loginId.value.trim();
+  });
 
   /* Stop double submission */
   var submit = byId('loginSubmit');

@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -17,9 +18,21 @@ class ParentModel extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Students linked to this parent.
+     *
+     * Pivot: parent_student
+     *   parent_id  -> parents.id
+     *   student_id -> students.id
+     */
     public function students()
     {
-        return $this->belongsToMany(Student::class, 'parent_student', 'parent_id', 'student_id');
+        return $this->belongsToMany(
+            Student::class,
+            'parent_student',
+            'parent_id',
+            'student_id'
+        )->withTimestamps();
     }
 
     public function getFullNameAttribute(): string

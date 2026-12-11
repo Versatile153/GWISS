@@ -16,7 +16,7 @@
 <div class="card" style="margin-bottom:20px;">
   <div class="card-b">
     <form method="GET" action="{{ route('staff.results.uploads.view') }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; align-items:end;">
-      
+
       {{-- Class --}}
       <div>
         <label style="display:block; font-size:.72rem; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:4px;">Class</label>
@@ -62,7 +62,8 @@
 {{-- Results Table --}}
 <div class="card">
   <div class="card-h">
-    <h2>Students ({{ $paginator->total() }})</h2>
+    {{-- SAFE: works with both Collection and Paginator --}}
+    <h2>Students ({{ method_exists($sheets, 'total') ? $sheets->total() : $sheets->count() }})</h2>
   </div>
 
   @if($sheets->isNotEmpty())
@@ -77,19 +78,30 @@
         </thead>
         <tbody>
           @foreach($sheets as $sheet)
-            @php 
-              $student = $sheet->student; 
-              $name = $student->name ?? (method_exists($student, 'user') ? $student->user->name : 'Unknown');
+            @php
+              $student = $sheet->student;
+              $name = 'Unknown student (ID ' . $sheet->student_id . ')';
+
+              if ($student) {
+                  $name = $student->name
+                      ?? optional($student->user ?? null)->name
+                      ?? $name;
+              }
             @endphp
             <tr style="border-bottom:1px solid var(--line);">
-              <td style="padding:14px 20px; font-weight:600;">{{ $name }}</td>
+              <td style="padding:14px 20px; font-weight:600;">
+                {{ $name }}
+                @unless ($student)
+                  <div style="font-size:.72rem; font-weight:500; color:#b91c1c;">Student record missing</div>
+                @endunless
+              </td>
               <td style="padding:14px 20px; text-align:center;">
                 <span style="background:#e2e8f0; padding:4px 10px; border-radius:99px; font-size:.8rem; font-weight:700;">
                   {{ $sheet->entries->count() }} Subjects
                 </span>
               </td>
               <td style="padding:14px 20px; text-align:right; white-space:nowrap;">
-                <a href="{{ route('staff.results.student.edit', ['studentId' => $sheet->student_id, 'class_id' => $selectedClass, 'term' => $term, 'session' => $session]) }}" 
+                <a href="{{ route('staff.results.student.edit', ['studentId' => $sheet->student_id, 'class_id' => $selectedClass, 'term' => $term, 'session' => $session]) }}"
                    class="btn btn-gold" style="padding:8px 16px; font-size:.8rem;">
                   View / Edit All Scores
                 </a>
@@ -100,9 +112,10 @@
       </table>
     </div>
 
-    @if($paginator->hasPages())
+    {{-- SAFE pagination: only render if $sheets actually supports pagination --}}
+    @if(method_exists($sheets, 'hasPages') && $sheets->hasPages())
       <div style="padding:16px 20px; border-top:1px solid var(--line);">
-        {{ $paginator->links() }}
+        {{ $sheets->links() }}
       </div>
     @endif
   @else

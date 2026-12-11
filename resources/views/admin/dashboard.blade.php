@@ -4,484 +4,72 @@
 @section('hide_head', '1')
 
 @push('styles')
-{{-- Chart.js --}}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-/* ============================================================
-   ADMIN DASHBOARD — fully responsive, fluid, premium
-   ============================================================ */
-
-:root {
-  --dash-bg: #f8fafc;
-  --dash-card: #ffffff;
-  --dash-text: #1e293b;
-  --dash-muted: #64748b;
-  --dash-border: #e2e8f0;
-  --dash-navy: #0A1F44;
-  --dash-gold: #C9A227;
-  --dash-gold-light: #E8C766;
-  --dash-crimson: #8B1E2D;
-  --dash-shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
-  --dash-shadow-md: 0 4px 12px -2px rgba(0,0,0,0.08);
-  --dash-shadow-lg: 0 12px 32px -8px rgba(10,31,68,0.12);
-  --dash-radius: 16px;
-  --dash-radius-sm: 12px;
-  --dash-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
+/* Admin dashboard: uses the layout's tokens, so light and dark themes both work */
+.dash{--c-navy:linear-gradient(135deg,#062E4E,#0D4570);--c-steel:linear-gradient(135deg,#2F6FA8,#4F8FC7);--c-crimson:linear-gradient(135deg,#9A0E18,#C8323C);--c-ember:linear-gradient(135deg,#E8640F,#F47B20);--c-green:linear-gradient(135deg,#1F7A5C,#2FA37C);--c-slate:linear-gradient(135deg,#475569,#64748B)}
+.c-navy{background:var(--c-navy)}.c-steel{background:var(--c-steel)}.c-crimson{background:var(--c-crimson)}
+.c-ember,.c-gold{background:var(--c-ember)}.c-green{background:var(--c-green)}.c-slate{background:var(--c-slate)}
 
 /* Hero */
-.hero-admin {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--dash-radius);
-  padding: clamp(24px, 5vw, 48px);
-  color: #fff;
-  margin-bottom: clamp(16px, 3vw, 24px);
-  background:
-    linear-gradient(125deg, rgba(3,6,15,.96), rgba(10,31,68,.88) 55%, rgba(16,42,92,.82)),
-    radial-gradient(circle at 82% 18%, rgba(201,162,39,.4), transparent 55%),
-    radial-gradient(circle at 15% 85%, rgba(139,30,45,.25), transparent 55%),
-    var(--dash-navy);
-  box-shadow: 0 24px 60px -32px rgba(6,21,48,.65), 0 2px 6px -2px rgba(6,21,48,.2);
-}
+.hero-admin{position:relative;overflow:hidden;border-radius:var(--r);padding:clamp(24px,5vw,44px);color:#fff;margin-bottom:20px;
+  background:radial-gradient(circle at 85% 10%,rgba(154,14,24,.45),transparent 55%),linear-gradient(125deg,#041F36,#062E4E 60%,#0D4570)}
+.hero-admin::before{content:'';position:absolute;right:-60px;top:50%;width:min(52%,420px);aspect-ratio:1;transform:translateY(-50%);
+  background:url('https://i.imgur.com/hVYde0j.png') center/contain no-repeat;opacity:.14;pointer-events:none}
+.hero-admin::after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#B4B9C2,#9A0E18 55%,#F47B20)}
+.hero-admin>*{position:relative;z-index:1}
+.hero-meta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.hero-meta span{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);font-size:.86rem;color:#D8DFEA;font-variant-numeric:tabular-nums}
+.hero-meta svg{color:#F47B20}
+.hero-admin h1{font:700 clamp(1.9rem,4.4vw,2.9rem)/1.1 var(--head);letter-spacing:-.02em;margin-bottom:12px;color:#fff}
+.hero-admin p{max-width:58ch;color:#C9D3E3;font-size:1rem}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.btn-light{background:#fff;color:#062E4E}.btn-light:hover{background:#E8EEF5}
+.hero-admin .btn-ghost{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.28)}
+.hero-admin .btn-ghost:hover{background:rgba(255,255,255,.16)}
+@media(max-width:480px){.acts .btn{width:100%}}
 
-.hero-admin::before {
-  content: '';
-  position: absolute;
-  right: -100px;
-  top: 50%;
-  width: min(64%, 480px);
-  aspect-ratio: 1;
-  transform: translateY(-50%);
-  background: url('https://i.imgur.com/hVYde0j.png') center/contain no-repeat;
-  opacity: .12;
-  filter: drop-shadow(0 12px 32px rgba(0,0,0,.4));
-  animation: heroFloat 14s ease-in-out infinite;
-  pointer-events: none;
-}
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.kpi{display:flex;flex-direction:column;gap:18px;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);text-decoration:none;color:inherit;transition:transform .2s,border-color .2s,box-shadow .2s}
+.kpi:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:var(--shadow-md)}
+.kpi-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.kpi .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;font-size:20px}
+.kpi b{display:block;font:700 clamp(2rem,3vw,2.5rem)/1 var(--head);letter-spacing:-.02em;color:var(--ink)}
+.kpi small{display:block;margin-top:6px;font-size:.9rem;color:var(--muted)}
 
-.hero-admin::after {
-  content: '';
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 4px;
-  background: linear-gradient(90deg, var(--dash-gold), var(--dash-gold-light));
-  box-shadow: 0 -2px 20px rgba(201,162,39,.35);
-}
+/* Charts */
+.charts{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;margin-bottom:20px}
+.chart-box{grid-column:span 6;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);padding:22px;min-width:0}
+.chart-box.wide{grid-column:span 7}.chart-box.narrow{grid-column:span 5}
+.chart-box h3{font:700 1.1rem var(--head);margin-bottom:4px}
+.chart-box p{font-size:.86rem;color:var(--muted);margin-bottom:16px}
+.chart-container{position:relative;height:clamp(210px,30vh,290px);width:100%}
+@media(max-width:960px){.chart-box,.chart-box.wide,.chart-box.narrow{grid-column:span 12}}
 
-@keyframes heroFloat {
-  0%,100% { transform: translateY(-50%) rotate(0deg); }
-  50% { transform: translateY(-52%) rotate(2deg); }
-}
+/* Panels */
+.panels{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start}
+@media(max-width:1100px){.panels{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.act-row{display:grid;grid-template-columns:40px 1fr auto;gap:14px;align-items:center;padding:14px 22px;border-bottom:1px solid var(--line);transition:background .15s}
+.act-row:hover{background:var(--bg-tint)}
+.act-row:last-child{border:0}
+.act-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:16px}
+.act-row b{display:block;font-size:.94rem}
+.act-row .d{display:block;font-size:.86rem;color:var(--muted);line-height:1.4}
+.act-row time{font-size:.8rem;color:var(--muted);white-space:nowrap;padding:3px 10px;border-radius:999px;background:var(--bg-tint)}
+@media(max-width:480px){.act-row{grid-template-columns:40px 1fr;padding:14px 16px}.act-row time{grid-column:2;justify-self:start}}
 
-.hero-admin > * { position: relative; z-index: 1; }
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:18px}
+.qa{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:14px;background:var(--bg-tint);border:1px solid transparent;text-decoration:none;transition:transform .2s,border-color .2s,background .2s}
+.qa:hover{transform:translateY(-2px);border-color:var(--accent);background:var(--card)}
+.qa .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-deep);font-size:18px}
+.qa b{font-size:.94rem}.qa span.s{font-size:.82rem;color:var(--muted)}
 
-.hero-admin .meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-}
-
-.hero-admin .badge-adm {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.72rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--dash-gold-light);
-  background: rgba(201,162,39,.12);
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(201,162,39,.35);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
-  backdrop-filter: blur(4px);
-}
-
-.hero-admin .live-clock {
-  font-size: 0.85rem;
-  color: rgba(247,241,227,.85);
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: rgba(255,255,255,.06);
-  border: 1px solid rgba(255,255,255,.08);
-}
-
-.hero-admin h1 {
-  font-family: var(--head, 'Inter', sans-serif);
-  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
-  line-height: 1.1;
-  margin: 0 0 12px;
-  color: #fff;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  text-shadow: 0 2px 20px rgba(0,0,0,.25);
-}
-
-.hero-admin p {
-  color: rgba(247,241,227,.88);
-  max-width: 60ch;
-  font-size: clamp(0.9rem, 1.5vw, 1rem);
-  line-height: 1.6;
-}
-
-.hero-admin .acts {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 24px;
-}
-
-.hero-admin .acts .btn {
-  padding: 11px 22px;
-  font-size: 0.9rem;
-  border-radius: 12px;
-  transition: var(--dash-transition);
-}
-
-.hero-admin .acts .btn-ghost {
-  background: rgba(255,255,255,.10);
-  color: #fff;
-  border-color: rgba(255,255,255,.22);
-  backdrop-filter: blur(8px);
-}
-
-.hero-admin .acts .btn-ghost:hover {
-  background: rgba(255,255,255,.2);
-  border-color: rgba(255,255,255,.4);
-  transform: translateY(-2px);
-}
-
-/* KPI Grid — Fluid */
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 16px;
-  margin-bottom: clamp(16px, 3vw, 24px);
-}
-
-.kpi {
-  padding: clamp(18px, 3vw, 24px);
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  background: var(--dash-card);
-  border: 1px solid var(--dash-border);
-  border-radius: var(--dash-radius);
-  box-shadow: var(--dash-shadow-sm);
-  transition: var(--dash-transition);
-}
-
-.kpi:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--dash-shadow-lg);
-  border-color: rgba(201,162,39,0.3);
-}
-
-.kpi::after {
-  content: '';
-  position: absolute;
-  right: -30px;
-  top: -30px;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(201,162,39,0.08), transparent 70%);
-  pointer-events: none;
-}
-
-.kpi .top-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.kpi .ic {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  font-size: 20px;
-  color: #fff;
-  box-shadow: 0 8px 20px -8px rgba(10,31,68,.4), inset 0 1px 0 rgba(255,255,255,.15);
-}
-
-.kpi .trend {
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(10,31,68,.05);
-  color: var(--dash-muted);
-  white-space: nowrap;
-}
-
-.kpi .trend.up {
-  background: rgba(201,162,39,.15);
-  color: #8B6B12;
-}
-
-.kpi .trend.down {
-  background: rgba(139,30,45,.1);
-  color: var(--dash-crimson);
-}
-
-.kpi b {
-  font-family: var(--head, 'Inter', sans-serif);
-  font-size: clamp(2rem, 3vw, 2.5rem);
-  line-height: 1;
-  color: var(--dash-text);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  display: block;
-}
-
-.kpi span {
-  font-size: 0.85rem;
-  color: var(--dash-muted);
-  font-weight: 500;
-  margin-top: 4px;
-  display: block;
-}
-
-.kpi .bottom { margin-top: auto; }
-
-/* Colors */
-.c-navy { background: linear-gradient(135deg, #0A1F44, #102a5c); }
-.c-gold { background: linear-gradient(135deg, #E8C766, #C9A227); color: #0A1F44; }
-.c-crimson { background: linear-gradient(135deg, #8B1E2D, #6E0F22); }
-.c-steel { background: linear-gradient(135deg, #2f5f94, #4a82bd); }
-
-/* Charts — Fluid Grid */
-.charts-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 16px;
-  margin-bottom: clamp(16px, 3vw, 24px);
-}
-
-.chart-box {
-  background: var(--dash-card);
-  padding: clamp(16px, 3vw, 24px);
-  border-radius: var(--dash-radius);
-  border: 1px solid var(--dash-border);
-  box-shadow: var(--dash-shadow-sm);
-  transition: var(--dash-transition);
-}
-
-.chart-box:hover {
-  box-shadow: var(--dash-shadow-md);
-}
-
-.chart-box h3 {
-  font-family: var(--head, 'Inter', sans-serif);
-  font-size: 1rem;
-  color: var(--dash-text);
-  margin-bottom: 20px;
-  font-weight: 600;
-}
-
-.chart-container {
-  position: relative;
-  height: clamp(200px, 30vh, 280px);
-  width: 100%;
-}
-
-/* Panels — Fluid */
-.panel-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-  align-items: start;
-}
-
-@media (min-width: 1100px) {
-  .panel-grid { grid-template-columns: 1.6fr 1fr; }
-}
-
-/* Activity */
-.card {
-  background: var(--dash-card);
-  border: 1px solid var(--dash-border);
-  border-radius: var(--dash-radius);
-  box-shadow: var(--dash-shadow-sm);
-  overflow: hidden;
-}
-
-.card-h {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: clamp(16px, 2vw, 20px) clamp(16px, 3vw, 24px);
-  border-bottom: 1px solid var(--dash-border);
-  background: rgba(248, 250, 252, 0.5);
-}
-
-.card-h h2 {
-  font-family: var(--head, 'Inter', sans-serif);
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--dash-text);
-  margin: 0;
-}
-
-.activity { display: flex; flex-direction: column; }
-
-.act-row {
-  display: flex;
-  gap: 16px;
-  padding: 16px clamp(16px, 3vw, 24px);
-  border-bottom: 1px solid var(--dash-border);
-  align-items: flex-start;
-  transition: background 0.2s ease;
-  flex-wrap: wrap;
-}
-
-.act-row:hover { background: #f8fafc; }
-.act-row:last-child { border-bottom: 0; }
-
-.act-ic {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  flex: none;
-  font-size: 16px;
-  color: #fff;
-  box-shadow: 0 6px 14px -6px rgba(10,31,68,.3);
-}
-
-.act-content {
-  flex: 1 1 200px;
-  min-width: 0;
-}
-
-.act-row b {
-  display: block;
-  font-size: 0.9rem;
-  color: var(--dash-text);
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-.act-row span {
-  font-size: 0.8rem;
-  color: var(--dash-muted);
-  display: block;
-  line-height: 1.4;
-}
-
-.act-row time {
-  font-size: 0.72rem;
-  color: var(--dash-muted);
-  white-space: nowrap;
-  margin-left: auto;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  font-weight: 500;
-  margin-top: 4px;
-}
-
-/* Quick Actions */
-.quick {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 12px;
-  padding: clamp(16px, 3vw, 24px);
-}
-
-.qa {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 16px;
-  text-decoration: none;
-  border-radius: 14px;
-  background: #f8fafc;
-  border: 1px solid var(--dash-border);
-  transition: var(--dash-transition);
-}
-
-.qa:hover {
-  transform: translateY(-3px);
-  border-color: rgba(201,162,39,0.5);
-  box-shadow: var(--dash-shadow-md);
-  background: #ffffff;
-}
-
-.qa .ic {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: rgba(201,162,39,0.1);
-  color: #8B6B12;
-  display: grid;
-  place-items: center;
-  font-size: 18px;
-  transition: var(--dash-transition);
-}
-
-.qa:hover .ic {
-  transform: scale(1.08) rotate(-4deg);
-  background: rgba(201,162,39,0.2);
-}
-
-.qa b { font-size: 0.85rem; color: var(--dash-text); font-weight: 600; }
-.qa span { font-size: 0.75rem; color: var(--dash-muted); }
-
-/* System health */
-.card-b { padding: clamp(16px, 3vw, 24px); }
-
-.health-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--dash-border);
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.health-row:last-child { border-bottom: 0; padding-bottom: 0; }
-.health-row b { font-size: 0.9rem; font-weight: 600; color: var(--dash-text); }
-.health-row span { font-size: 0.75rem; color: var(--dash-muted); }
-
-.bar {
-  height: 6px;
-  border-radius: 6px;
-  background: #f1f5f9;
-  overflow: hidden;
-  margin-top: 8px;
-  margin-bottom: 8px;
-}
-
-.bar i {
-  display: block;
-  height: 100%;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #C9A227, #E8C766);
-  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.bar.ok i { background: linear-gradient(90deg, #10b981, #34d399); }
-
-@media (max-width: 480px) {
-  .hero-admin .acts .btn { width: 100%; justify-content: center; }
-  .act-row { flex-direction: column; gap: 8px; }
-  .act-row time { margin-left: 0; align-self: flex-start; }
-}
+.health-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.health-row:last-child{border:0;padding-bottom:0}
+.health-row b{display:block;font-size:.94rem}.health-row span{font-size:.84rem;color:var(--muted)}
+.meter{height:6px;border-radius:6px;background:var(--bg-tint);overflow:hidden;margin:6px 0 2px}
+.meter i{display:block;height:100%;border-radius:6px;background:var(--ok)}
 </style>
 @endpush
 
@@ -491,327 +79,189 @@
     $h = $now->hour;
     $first = explode(' ', trim(auth()->user()->name))[0];
     $greeting = $h < 12 ? 'Good morning' : ($h < 17 ? 'Good afternoon' : 'Good evening');
+    $attRate  = $stats['attendance_rate'] ?? 'N/A';
+    $passRate = $stats['pass_rate'] ?? 'N/A';
+    $pending  = (int) ($stats['pending_results'] ?? 0);
+
+    $kpis = [
+      ['Total users', number_format($stats['total_users'] ?? 0),    'i-users', 'c-navy',    '/portal/admin/users',    'Accounts', ''],
+      ['Students',    number_format($stats['total_students'] ?? 0), 'i-user',  'c-steel',   '/portal/admin/students', 'Enrolled', ''],
+      ['Staff',       number_format($stats['total_staff'] ?? 0),    'i-badge', 'c-slate',   '/portal/admin/staff',    'Active',   ''],
+      ['Attendance rate', $attRate,                                 'i-check', 'c-green',   '/portal/admin/attendance', 'Overall', $attRate === 'N/A' ? '' : 'ok'],
+      ['Pass rate',   $passRate,                                    'i-award', 'c-ember',   '/portal/admin/results',  'Overall',  $passRate === 'N/A' ? '' : 'ok'],
+      ['Unpublished results', number_format($pending),              'i-file',  'c-crimson', '/portal/admin/results',  $pending > 0 ? 'Action needed' : 'All clear', $pending > 0 ? 'warn' : 'ok'],
+    ];
   @endphp
 
+  <div class="dash">
+
   <section class="hero-admin">
-    <div class="meta">
-      <span class="badge-adm">🛡 Administrator</span>
-      <span class="live-clock">—</span>
+    <div class="hero-meta">
+      <span><svg class="i"><use href="#i-shield"/></svg>Administrator</span>
+      <span><svg class="i"><use href="#i-cal"/></svg>{{ $now->format('l, j F Y') }}</span>
+      <span class="live-clock">...</span>
     </div>
     <h1>{{ $greeting }}, {{ $first }}</h1>
-    <p>You have full oversight of GWISS operations — users, academics, finance, and communications. Here's the state of the school today.</p>
+    <p>You have full oversight of GWISS operations: users, academics, finance and communications. Here is the state of the school today.</p>
     <div class="acts">
-      <a href="{{ url('/portal/admin/users') }}" class="btn btn-gold">Manage Users</a>
-      <a href="{{ url('/portal/admin/announcements') }}" class="btn btn-ghost">Post Announcement</a>
+      <a href="{{ url('/portal/admin/users') }}" class="btn btn-light">Manage users</a>
+      <a href="{{ url('/portal/admin/announcements') }}" class="btn btn-ghost">Post an announcement</a>
     </div>
   </section>
 
   {{-- KPIs --}}
   <div class="kpis">
-    
-    {{-- Total Users --}}
-    <div class="kpi">
-      <div class="top-row">
-        <div class="ic c-navy"><svg class="i" width="20" height="20"><use href="#i-users"/></svg></div>
-        <span class="trend up">Active</span>
-      </div>
-      <div class="bottom"><b>{{ number_format($stats['total_users'] ?? 0) }}</b><span>Total Users</span></div>
-    </div>
-    
-    {{-- Students --}}
-    <div class="kpi">
-      <div class="top-row">
-        <div class="ic c-steel"><svg class="i" width="20" height="20"><use href="#i-user"/></svg></div>
-        <span class="trend up">Enrolled</span>
-      </div>
-      <div class="bottom"><b>{{ number_format($stats['total_students'] ?? 0) }}</b><span>Students</span></div>
-    </div>
-    
-    {{-- Staff --}}
-    <div class="kpi">
-      <div class="top-row">
-        <div class="ic c-gold"><svg class="i" width="20" height="20"><use href="#i-badge"/></svg></div>
-        <span class="trend">Active</span>
-      </div>
-      <div class="bottom"><b>{{ number_format($stats['total_staff'] ?? 0) }}</b><span>Staff</span></div>
-    </div>
-    
-    {{-- Attendance Rate --}}
-    <div class="kpi">
-      <div class="top-row">
-        <div class="ic c-navy"><svg class="i" width="20" height="20"><use href="#i-check"/></svg></div>
-        <span class="trend {{ $stats['attendance_rate'] === 'N/A' ? '' : 'up' }}">Overall</span>
-      </div>
-      <div class="bottom"><b>{{ $stats['attendance_rate'] }}</b><span>Attendance Rate</span></div>
-    </div>
-
-    {{-- Pass Rate --}}
-    <div class="kpi">
-      <div class="top-row">
-        <div class="ic c-gold"><svg class="i" width="20" height="20"><use href="#i-award"/></svg></div>
-        <span class="trend {{ $stats['pass_rate'] === 'N/A' ? '' : 'up' }}">Overall</span>
-      </div>
-      <div class="bottom"><b>{{ $stats['pass_rate'] }}</b><span>Pass Rate</span></div>
-    </div>
-    
-    {{-- Pending Results --}}
-    <div class="kpi">
-      <div class="top-row">
-        <div class="ic c-crimson"><svg class="i" width="20" height="20"><use href="#i-file"/></svg></div>
-        <span class="trend down">{{ $stats['pending_results'] > 0 ? 'Action Needed' : 'Clear' }}</span>
-      </div>
-      <div class="bottom"><b>{{ number_format($stats['pending_results'] ?? 0) }}</b><span>Unpublished Results</span></div>
-    </div>
-    
+    @foreach($kpis as [$label, $value, $icon, $color, $href, $note, $tone])
+      <a href="{{ url($href) }}" class="kpi">
+        <div class="kpi-top">
+          <span class="ic {{ $color }}"><svg class="i"><use href="#{{ $icon }}"/></svg></span>
+          <span class="pill {{ $tone }}">{{ $note }}</span>
+        </div>
+        <div><b>{{ $value }}</b><small>{{ $label }}</small></div>
+      </a>
+    @endforeach
   </div>
 
-  {{-- Analytics Charts Row 1 --}}
-  <div class="charts-grid">
-    <div class="chart-box">
-      <h3>Student Enrollment (Last 6 Months)</h3>
-      <div class="chart-container">
-        <canvas id="enrollmentChart"></canvas>
-      </div>
+  {{-- Charts --}}
+  <div class="charts">
+    <div class="chart-box wide">
+      <h3>Student enrollment</h3><p>New students over the last 6 months</p>
+      <div class="chart-container"><canvas id="enrollmentChart"></canvas></div>
     </div>
-
-    <div class="chart-box">
-      <h3>Result Performance (Overall)</h3>
-      <div class="chart-container">
-        <canvas id="gradeChart"></canvas>
-      </div>
+    <div class="chart-box narrow">
+      <h3>Result performance</h3><p>Grade distribution, overall</p>
+      <div class="chart-container"><canvas id="gradeChart"></canvas></div>
+    </div>
+    <div class="chart-box narrow">
+      <h3>Attendance</h3><p>Present and absent, last 7 days</p>
+      <div class="chart-container"><canvas id="attendanceChart"></canvas></div>
+    </div>
+    <div class="chart-box wide">
+      <h3>CBT exam attempts</h3><p>Attempts per day, last 7 days</p>
+      <div class="chart-container"><canvas id="examChart"></canvas></div>
     </div>
   </div>
 
-  {{-- Analytics Charts Row 2 --}}
-  <div class="charts-grid">
-    <div class="chart-box">
-      <h3>Attendance Overview (Last 7 Days)</h3>
-      <div class="chart-container">
-        <canvas id="attendanceChart"></canvas>
-      </div>
-    </div>
-
-    <div class="chart-box">
-      <h3>CBT Exam Attempts (Last 7 Days)</h3>
-      <div class="chart-container">
-        <canvas id="examChart"></canvas>
-      </div>
-    </div>
-  </div>
-
-  <div class="panel-grid">
+  <div class="panels">
     {{-- Recent activity --}}
     <section class="card">
       <div class="card-h">
-        <h2>Recent Activity</h2>
-        <a href="{{ url('/portal/admin/notifications') }}" class="btn btn-ghost" style="padding: 6px 12px; font-size: 0.8rem;">View all</a>
+        <h2>Recent activity</h2>
+        <a href="{{ url('/portal/admin/notifications') }}" class="btn btn-ghost" style="min-height:36px;padding:6px 14px;font-size:.85rem">View all</a>
       </div>
-      <div class="activity">
+      <div>
         @forelse($recentActivities as $activity)
           <div class="act-row">
-            <span class="act-ic {{ $activity['color'] }}"><svg class="i" width="16" height="16"><use href="#{{ $activity['icon'] }}"/></svg></span>
-            <div class="act-content">
-              <b>{{ $activity['title'] }}</b>
-              <span>{{ $activity['desc'] }}</span>
-            </div>
+            <span class="act-ic {{ $activity['color'] }}"><svg class="i"><use href="#{{ $activity['icon'] }}"/></svg></span>
+            <div><b>{{ $activity['title'] }}</b><span class="d">{{ $activity['desc'] }}</span></div>
             <time>{{ $activity['time']->diffForHumans() }}</time>
           </div>
         @empty
-          <div class="act-row" style="justify-content:center; padding: 40px 20px;">
-            <span style="color: var(--dash-muted); font-size: .9rem;">No recent activity found.</span>
-          </div>
+          <div class="empty">No recent activity yet.</div>
         @endforelse
       </div>
     </section>
 
-    {{-- Quick actions + system health --}}
-    <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="stack">
       <section class="card">
-        <div class="card-h"><h2>Quick Actions</h2></div>
+        <div class="card-h"><h2>Quick actions</h2></div>
         <div class="quick">
-          <a href="{{ url('/portal/admin/users') }}" class="qa"><span class="ic"><svg class="i" width="18" height="18"><use href="#i-users"/></svg></span><b>Users</b><span>Manage access</span></a>
-          <a href="{{ url('/portal/admin/fees') }}" class="qa"><span class="ic"><svg class="i" width="18" height="18"><use href="#i-coin"/></svg></span><b>Fees</b><span>Track payments</span></a>
-          <a href="{{ url('/portal/admin/results') }}" class="qa"><span class="ic"><svg class="i" width="18" height="18"><use href="#i-award"/></svg></span><b>Results</b><span>Approve</span></a>
-          <a href="{{ url('/portal/admin/classes') }}" class="qa"><span class="ic"><svg class="i" width="18" height="18"><use href="#i-grid"/></svg></span><b>Classes</b><span>Manage</span></a>
-          <a href="{{ url('/portal/admin/announcements') }}" class="qa"><span class="ic"><svg class="i" width="18" height="18"><use href="#i-message"/></svg></span><b>Announce</b><span>Broadcast</span></a>
-          <a href="{{ url('/portal/admin/settings') }}" class="qa"><span class="ic"><svg class="i" width="18" height="18"><use href="#i-settings"/></svg></span><b>Settings</b><span>Configure</span></a>
+          @foreach([
+            ['Users','Manage access','i-users','/portal/admin/users'],
+            ['Fees','Track payments','i-coin','/portal/admin/fees'],
+            ['Results','Review and publish','i-award','/portal/admin/results'],
+            ['Classes','Organise','i-grid','/portal/admin/classes'],
+            ['Announce','Broadcast','i-message','/portal/admin/announcements'],
+            ['Settings','Configure','i-settings','/portal/admin/settings'],
+          ] as [$t,$s,$i,$u])
+            <a href="{{ url($u) }}" class="qa"><span class="ic"><svg class="i"><use href="#{{ $i }}"/></svg></span><b>{{ $t }}</b><span class="s">{{ $s }}</span></a>
+          @endforeach
         </div>
       </section>
 
+      {{-- System health: shows real figures only if the controller passes $health --}}
       <section class="card">
-        <div class="card-h"><h2>System Health</h2></div>
+        <div class="card-h">
+          <h2>System health</h2>
+          <a href="{{ url('/portal/admin/settings/system') }}" class="btn btn-ghost" style="min-height:36px;padding:6px 14px;font-size:.85rem">Open</a>
+        </div>
         <div class="card-b">
-          <div class="health-row">
-            <div><b>Storage</b><br><span>42 GB used of 100 GB</span></div>
-            <div style="text-align:right"><b>42%</b></div>
-          </div>
-          <div class="bar ok"><i style="width:42%"></i></div>
-          
-          <div class="health-row" style="margin-top:10px">
-            <div><b>Database</b><br><span>All queries responding</span></div>
-            <div style="text-align:right;color:#10b981"><b>Healthy</b></div>
-          </div>
-          <div class="bar ok"><i style="width:100%"></i></div>
-          
-          <div class="health-row" style="margin-top:10px">
-            <div><b>Backups</b><br><span>Last run: 4 hrs ago</span></div>
-            <div style="text-align:right"><b>Good</b></div>
-          </div>
-          <div class="bar ok"><i style="width:100%"></i></div>
+          @if(!empty($health))
+            @foreach($health as $row)
+              <div class="health-row">
+                <div><b>{{ $row['label'] }}</b><span>{{ $row['detail'] ?? '' }}</span></div>
+                <b>{{ $row['value'] ?? '' }}</b>
+              </div>
+              @isset($row['percent'])<div class="meter"><i style="width:{{ (int) $row['percent'] }}%"></i></div>@endisset
+            @endforeach
+          @else
+            <p style="color:var(--muted);font-size:.92rem">Storage, database and backup status are on the System Health page.</p>
+          @endif
         </div>
       </section>
     </div>
   </div>
+
+  </div>
 @endsection
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 (function(){
-  // 1. Live Clock
+  /* Live clock */
   var el = document.querySelector('.live-clock');
   if (el) {
-    function tick(){
-      var d = new Date();
-      var h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
-      var ap = h >= 12 ? 'PM' : 'AM';
-      h = h % 12 || 12;
-      el.textContent = h + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0') + ' ' + ap;
-    }
-    tick(); setInterval(tick, 1000);
+    (function tick(){
+      var d = new Date(), h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM';
+      el.textContent = (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0') + ' ' + ap;
+      setTimeout(tick, 1000);
+    })();
+  }
+  if (typeof Chart === 'undefined') return;
+
+  var data = {
+    months: @json($chartMonths ?? []), counts: @json($chartCounts ?? []),
+    grades: @json(array_keys($grades ?? [])), gradeVals: @json(array_values($grades ?? [])),
+    attDays: @json($attDays ?? []), attPresent: @json($attPresent ?? []), attAbsent: @json($attAbsent ?? []),
+    examDays: @json($examDays ?? []), examCounts: @json($examCounts ?? [])
+  };
+  var charts = [];
+
+  function build(){
+    charts.forEach(function(c){ c.destroy(); }); charts = [];
+    var root = document.documentElement, cs = getComputedStyle(root);
+    var dark = root.getAttribute('data-theme') === 'dark';
+    var muted = cs.getPropertyValue('--muted').trim(), line = cs.getPropertyValue('--line').trim(), card = cs.getPropertyValue('--card').trim();
+    var navy = dark ? '#7DB4E6' : '#062E4E', crimson = dark ? '#E0525C' : '#9A0E18', green = '#1F9D74', ember = '#F47B20', blue = '#4F8FC7';
+
+    Chart.defaults.font.family = "'DM Sans', system-ui, sans-serif";
+    Chart.defaults.color = muted;
+    Chart.defaults.animation = matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 600 };
+    var grid = { color: line, drawBorder: false };
+    var opts = { responsive: true, maintainAspectRatio: false };
+    function add(id, cfg){ var c = document.getElementById(id); if (c) charts.push(new Chart(c, cfg)); }
+
+    add('enrollmentChart', { type: 'line', data: { labels: data.months, datasets: [{
+      label: 'New students', data: data.counts, borderColor: navy, backgroundColor: dark ? 'rgba(125,180,230,.12)' : 'rgba(6,46,78,.08)',
+      borderWidth: 3, pointBackgroundColor: crimson, pointBorderColor: card, pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 6, fill: true, tension: .4 }] },
+      options: Object.assign({}, opts, { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: grid, ticks: { stepSize: 1 } }, x: { grid: { display: false } } } }) });
+
+    add('gradeChart', { type: 'doughnut', data: { labels: data.grades, datasets: [{ data: data.gradeVals, backgroundColor: [green, blue, ember, crimson], borderColor: card, borderWidth: 3, hoverOffset: 4 }] },
+      options: Object.assign({}, opts, { cutout: '68%', plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 16 } } } }) });
+
+    add('attendanceChart', { type: 'bar', data: { labels: data.attDays, datasets: [
+      { label: 'Present / late', data: data.attPresent, backgroundColor: green, borderRadius: 4 },
+      { label: 'Absent', data: data.attAbsent, backgroundColor: crimson, borderRadius: 4 }] },
+      options: Object.assign({}, opts, { plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, grid: grid } } }) });
+
+    add('examChart', { type: 'bar', data: { labels: data.examDays, datasets: [{ label: 'Attempts', data: data.examCounts, backgroundColor: navy, hoverBackgroundColor: crimson, borderRadius: 6, maxBarThickness: 40 }] },
+      options: Object.assign({}, opts, { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: grid, ticks: { stepSize: 1 } }, x: { grid: { display: false } } } }) });
   }
 
-  // 2. Chart Defaults
-  const brandNavy = '#0A1F44';
-  const brandGold = '#C9A227';
-  const brandGreen = '#10b981';
-  const brandRed = '#ef4444';
-  
-  Chart.defaults.font.family = "'Inter', -apple-system, sans-serif";
-  Chart.defaults.color = '#64748b';
-
-  // --- Chart 1: Enrollment (Line) ---
-  var ctxEnroll = document.getElementById('enrollmentChart');
-  if (ctxEnroll) {
-    new Chart(ctxEnroll, {
-      type: 'line',
-      data: {
-        labels: {!! json_encode($chartMonths) !!},
-        datasets: [{
-          label: 'New Students',
-          data: {!! json_encode($chartCounts) !!},
-          borderColor: brandNavy,
-          backgroundColor: 'rgba(10, 31, 68, 0.05)',
-          borderWidth: 3,
-          pointBackgroundColor: brandGold,
-          pointBorderColor: '#fff',
-          pointBorderWidth: 2,
-          pointRadius: 4,
-          pointHoverRadius: 6,
-          fill: true,
-          tension: 0.4
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { beginAtZero: true, grid: { borderDash: [4, 4], color: '#e2e8f0' }, ticks: { stepSize: 1 } },
-          x: { grid: { display: false } }
-        }
-      }
-    });
-  }
-
-  // --- Chart 2: Performance (Doughnut) ---
-  var ctxGrade = document.getElementById('gradeChart');
-  if (ctxGrade) {
-    new Chart(ctxGrade, {
-      type: 'doughnut',
-      data: {
-        labels: {!! json_encode(array_keys($grades)) !!},
-        datasets: [{
-          data: {!! json_encode(array_values($grades)) !!},
-          backgroundColor: [brandGreen, '#3b82f6', brandGold, brandRed],
-          borderWidth: 0,
-          hoverOffset: 4
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '70%',
-        plugins: {
-          legend: { position: 'right', labels: { usePointStyle: true, boxWidth: 8, padding: 20 } }
-        }
-      }
-    });
-  }
-
-  // --- Chart 3: Attendance (Stacked Bar) ---
-  var ctxAtt = document.getElementById('attendanceChart');
-  if (ctxAtt) {
-    new Chart(ctxAtt, {
-      type: 'bar',
-      data: {
-        labels: {!! json_encode($attDays) !!},
-        datasets: [
-          {
-            label: 'Present/Late',
-            data: {!! json_encode($attPresent) !!},
-            backgroundColor: brandGreen,
-            borderRadius: 4
-          },
-          {
-            label: 'Absent',
-            data: {!! json_encode($attAbsent) !!},
-            backgroundColor: brandRed,
-            borderRadius: 4
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } }
-        },
-        scales: {
-          x: { stacked: true, grid: { display: false } },
-          y: { stacked: true, beginAtZero: true, grid: { borderDash: [4, 4], color: '#e2e8f0' } }
-        }
-      }
-    });
-  }
-
-  // --- Chart 4: CBT Attempts (Bar) ---
-  var ctxExam = document.getElementById('examChart');
-  if (ctxExam) {
-    new Chart(ctxExam, {
-      type: 'bar',
-      data: {
-        labels: {!! json_encode($examDays) !!},
-        datasets: [{
-          label: 'Attempts',
-          data: {!! json_encode($examCounts) !!},
-          backgroundColor: brandNavy,
-          hoverBackgroundColor: brandGold,
-          borderRadius: 6,
-          barThickness: 'flex',
-          maxBarThickness: 40
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { beginAtZero: true, grid: { borderDash: [4, 4], color: '#e2e8f0' }, ticks: { stepSize: 1 } },
-          x: { grid: { display: false } }
-        }
-      }
-    });
-  }
+  build();
+  /* Redraw with the right colours when the theme is toggled */
+  new MutationObserver(build).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 })();
 </script>
 @endpush

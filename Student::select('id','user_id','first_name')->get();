@@ -1,0 +1,26 @@
+[90m= [39m[34;4mIlluminate\Support\Collection[39;24m {#6512
+    [34mall[39m: [
+      {#6514
+        +"[1mid[22m": [35m1[39m,
+        +"[1mparent_id[22m": [35m3[39m,
+        +"[1mstudent_id[22m": [35m4[39m,
+        +"[1mcreated_at[22m": [36mnull[39m,
+        +"[1mupdated_at[22m": [36mnull[39m,
+      },
+      {#6516
+        +"[1mid[22m": [35m2[39m,
+        +"[1mparent_id[22m": [35m3[39m,
+        +"[1mstudent_id[22m": [35m1[39m,
+        +"[1mcreated_at[22m": [36mnull[39m,
+        +"[1mupdated_at[22m": [36mnull[39m,
+      },
+      {#6517
+        +"[1mid[22m": [35m3[39m,
+        +"[1mparent_id[22m": [35m3[39m,
+        +"[1mstudent_id[22m": [35m7[39m,
+        +"[1mcreated_at[22m": [36mnull[39m,
+        +"[1mupdated_at[22m": [36mnull[39m,
+      },
+    ],
+  }
+

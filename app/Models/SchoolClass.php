@@ -9,7 +9,7 @@ class SchoolClass extends Model
 {
     protected $table = 'school_classes';
 
-    protected $fillable = ['name', 'level'];
+    protected $fillable = ['name', 'level','next_class_id'];
 
     /**
      * Staff (teachers) assigned to this class.
@@ -31,6 +31,18 @@ class SchoolClass extends Model
     return $this->hasMany(Timetable::class);
 }
 
+// App\Models\SchoolClass
+
+public function nextClass()
+{
+    return $this->belongsTo(SchoolClass::class, 'next_class_id');
+}
+
+// optional, handy for showing which classes feed into this one
+public function previousClasses()
+{
+    return $this->hasMany(SchoolClass::class, 'next_class_id');
+}
     /**
      * Students enrolled in this class.
      * Pivot: class_student (school_class_id -> user_id).

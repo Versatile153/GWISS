@@ -49,8 +49,8 @@
                 <p class="mt-1 text-sm text-slate-500">Open an account's timeline, or manage the account directly from its row.</p>
             </div>
 
-            {{-- Prune old logs (all accounts) --}}
-            @include('superadmin.activity._log-tools', ['showPrune' => true])
+            {{-- Export everything + prune old logs (all accounts) --}}
+            @include('superadmin.activity._log-tools', ['showPrune' => true, 'showExportAll' => true])
         </div>
 
         <div class="overflow-x-auto">

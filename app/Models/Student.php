@@ -23,9 +23,18 @@ class Student extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Parents linked to this student.
+     * Pivot: parent_student (student_id -> students.id, parent_id -> parents.id).
+     */
     public function parents()
     {
-        return $this->belongsToMany(ParentModel::class, 'parent_student', 'student_id', 'parent_id');
+        return $this->belongsToMany(
+            ParentModel::class,
+            'parent_student',
+            'student_id',
+            'parent_id'
+        )->withTimestamps();
     }
 
     public function getFullNameAttribute(): string
@@ -33,11 +42,6 @@ class Student extends Model
         return trim("{$this->first_name} {$this->other_name} {$this->last_name}");
     }
 
-    /**
-     * Public URL of the passport photo, or null if none.
-     * Handles full URLs, "storage/..." paths and plain paths on the public disk.
-     * Usage: $student->photo_url
-     */
     public function getPhotoUrlAttribute(): ?string
     {
         $path = trim((string) $this->photo);
@@ -57,10 +61,6 @@ class Student extends Model
             : asset('storage/' . $path);
     }
 
-    /**
-     * Two-letter initials used as a placeholder when there is no photo.
-     * Usage: $student->initials
-     */
     public function getInitialsAttribute(): string
     {
         return collect([$this->first_name, $this->last_name])

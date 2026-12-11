@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\PagesController;
@@ -9,17 +10,20 @@ use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\ExamPracticeController;
 use App\Http\Controllers\VideoResourceController;
 use App\Http\Controllers\MessageController;
+use App\Models\Student;
 
 use App\Http\Controllers\Admin\GradeBoundaryController;
+use App\Http\Controllers\SuperAdmin\PromotionController;
 
-use App\Http\Controllers\Admin\ContactMessageController;
+use App\Http\Controllers\SuperAdmin\QuickActionController;
+use App\Http\Controllers\SuperAdmin\MessageOversightController;
 
 // Auth
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\ResetPasswordController;
-
+use App\Http\Controllers\Admin\ContactMessageController;
 // Dashboards
 use App\Http\Controllers\Dashboard\StudentDashboardController;
 use App\Http\Controllers\Dashboard\ParentDashboardController;
@@ -133,6 +137,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/password/reset/{token}', [ResetPasswordController::class, 'showResetForm'])->name('password.reset');
     Route::post('/password/reset',        [ResetPasswordController::class, 'reset'])->name('password.update');
 });
+
 /*
 |--------------------------------------------------------------------------
 | EXAM PRACTICE (public)
@@ -187,7 +192,7 @@ Route::middleware('auth')->group(function () {
             Route::get('attendance',  [\App\Http\Controllers\Student\StudentPortalController::class, 'attendance'])->name('attendance');
             Route::get('resources',   [\App\Http\Controllers\Student\StudentPortalController::class, 'resources'])->name('resources');
             Route::get('fees',        [\App\Http\Controllers\Student\StudentPortalController::class, 'fees'])->name('fees');
-            
+
             Route::get('results/sheets/{sheet}/print',
             [\App\Http\Controllers\Student\StudentPortalController::class, 'printSheet'])
             ->name('results.sheets.print');
@@ -215,6 +220,10 @@ Route::middleware('auth')->group(function () {
         ->name('portal.parent.')
         ->group(function () {
             Route::get('/', [ParentDashboardController::class, 'index'])->name('dashboard');
+            Route::get('/results', [ParentDashboardController::class, 'results'])->name('results');
+            Route::get('/attendance', [ParentDashboardController::class, 'attendance'])->name('attendance');
+            Route::get('/assignments', [ParentDashboardController::class, 'assignments'])->name('assignments');
+            Route::get('/fees', [ParentDashboardController::class, 'fees'])->name('fees');
         });
 
     // -------- Staff portal (landing dashboard only; full group below) --------
@@ -261,9 +270,23 @@ Route::prefix('portal/admin')
         Route::post('timetable/{timetable}/approve', [AdminAcademics::class, 'approveTimetable'])->name('timetable.approve');
         Route::put('timetable/{timetable}',          [AdminAcademics::class, 'updateTimetable'])->name('timetable.update');
         Route::delete('timetable/{timetable}',       [AdminAcademics::class, 'deleteTimetable'])->name('timetable.destroy');
-        
-        Route::get('parents', [\App\Http\Controllers\Admin\ParentController::class, 'index'])->name('parents');
-        Route::get('parents/{parent}/letter', [\App\Http\Controllers\Admin\ParentController::class, 'letter'])->name('parents.letter');
+
+        // PARENTS
+        $p = \App\Http\Controllers\Admin\ParentController::class;
+
+        Route::get('parents', [$p, 'index'])->name('parents');
+        Route::post('parents/bulk-approve', [$p, 'bulkApprove'])->name('parents.bulk-approve');
+
+        Route::get('parents/{parent}/letter', [$p, 'letter'])->name('parents.letter');
+        Route::post('parents/{parent}/approve', [$p, 'approve'])->name('parents.approve');
+        Route::post('parents/{parent}/suspend', [$p, 'suspend'])->name('parents.suspend');
+        Route::post('parents/{parent}/reactivate', [$p, 'reactivate'])->name('parents.reactivate');
+        Route::delete('parents/{parent}', [$p, 'destroy'])->name('parents.destroy');
+
+        // Student linking
+        Route::get('parents/{parent}/students/search', [$p, 'searchStudents'])->name('parents.students.search');
+        Route::post('parents/{parent}/students', [$p, 'linkStudent'])->name('parents.students.link');
+        Route::delete('parents/{parent}/students/{student}', [$p, 'unlinkStudent'])->name('parents.students.unlink');
 
         // MID-TERM RESULTS (ADMIN)
         Route::get('results/midterm', [\App\Http\Controllers\Admin\MidTermAdminController::class, 'index'])->name('results.midterm');
@@ -359,6 +382,28 @@ Route::prefix('portal/admin')
         Route::get('results/sheets',               [ResultSheetController::class, 'index'])->name('results.sheets');
         Route::get('results/sheets/{sheet}',       [ResultSheetController::class, 'show'])->name('results.sheets.show');
         Route::get('results/sheets/{sheet}/print', [ResultSheetController::class, 'print'])->name('results.sheets.print');
+        
+   // Manage subjects: deleting a subject removes it for the whole class
+Route::get('results/subjects', [ResultSheetController::class, 'subjects'])
+    ->name('results.subjects');
+
+Route::delete('results/subjects', [ResultSheetController::class, 'destroySubject'])
+    ->name('results.subjects.destroy');
+    
+    Route::get('results/sheets/{sheet}/edit', [ResultSheetController::class, 'edit'])
+    ->name('results.sheets.edit');
+Route::put('results/sheets/{sheet}', [ResultSheetController::class, 'update'])
+    ->name('results.sheets.update');
+Route::patch('results/sheets/{sheet}/publish', [ResultSheetController::class, 'togglePublish'])
+    ->name('results.sheets.publish');
+    Route::post('results/sheets/bulk-publish', [ResultSheetController::class, 'bulkPublish'])
+    ->name('results.sheets.bulk-publish');
+
+// "Manage" button: opens the subject list for that student's class, term and session
+Route::get('results/sheets/{sheet}/subjects', [ResultSheetController::class, 'manage'])
+    ->name('results.sheets.manage');
+    Route::get('results/broadsheet', [ResultSheetController::class, 'broadsheet'])
+    ->name('results.broadsheet');
 
         // FINANCE
         Route::get('finance',  [AdminFinance::class, 'index'])->name('finance');
@@ -509,7 +554,7 @@ Route::middleware(['auth', 'role:staff,admin'])
 | STAFF — TIMETABLE
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', /* 'role:staff,admin' */])
+Route::middleware(['auth'])
     ->prefix('staff/timetable')
     ->name('staff.timetable.')
     ->group(function () {
@@ -545,8 +590,6 @@ Route::middleware(['auth', 'role:staff'])
 | Two groups:
 |   1. STAFF side   → /staff/hybrid/*   names: staff.hybrid.*
 |   2. STUDENT side → /hybrid/*         names: hybrid.*
-|
-| Both prefixed with "hybrid" in URL AND route name to avoid any collision.
 */
 
 // ---------------------------------------------------------
@@ -560,132 +603,64 @@ Route::middleware(['auth', 'role:staff,admin'])
         // Landing dashboard
         Route::get('/', [HybridExamController::class, 'staffDashboard'])
             ->name('dashboard');
-Route::get ('/papers/template',         [HybridExamController::class, 'downloadTemplate'])->name('papers.template');
-Route::post('/papers/{paper}/import',   [HybridExamController::class, 'importQuestions'])->name('papers.import');
+
+        Route::get('/papers/template',         [HybridExamController::class, 'downloadTemplate'])->name('papers.template');
+        Route::post('/papers/{paper}/import',  [HybridExamController::class, 'importQuestions'])->name('papers.import');
+
         // Paper management
-        Route::get ('/papers',                    [HybridExamController::class, 'manage'])->name('papers.index');
-        Route::get ('/papers/create',             [HybridExamController::class, 'create'])->name('papers.create');
-        Route::post('/papers',                    [HybridExamController::class, 'store'])->name('papers.store');
-        Route::get ('/papers/{paper}/edit',       [HybridExamController::class, 'edit'])->name('papers.edit');
-        Route::post('/papers/{paper}/questions',  [HybridExamController::class, 'addQuestion'])->name('papers.questions');
-        Route::post('/papers/{paper}/publish',    [HybridExamController::class, 'publish'])->name('papers.publish');
-        Route::post('/papers/{paper}/close',      [HybridExamController::class, 'close'])->name('papers.close');
-       
+        Route::get('/papers',                    [HybridExamController::class, 'manage'])->name('papers.index');
+        Route::get('/papers/create',             [HybridExamController::class, 'create'])->name('papers.create');
+        Route::post('/papers',                   [HybridExamController::class, 'store'])->name('papers.store');
+        Route::get('/papers/{paper}/edit',       [HybridExamController::class, 'edit'])->name('papers.edit');
+        Route::post('/papers/{paper}/questions', [HybridExamController::class, 'addQuestion'])->name('papers.questions');
+        Route::post('/papers/{paper}/publish',   [HybridExamController::class, 'publish'])->name('papers.publish');
+        Route::post('/papers/{paper}/close',     [HybridExamController::class, 'close'])->name('papers.close');
 
         // Attempts & grading
-        Route::get ('/attempts',                  [HybridExamController::class, 'attempts'])->name('attempts.index');
-        Route::get ('/attempts/{attempt}/grade',  [HybridExamGraderController::class, 'show'])->name('attempts.grade');
-        Route::post('/attempts/{attempt}/grade',  [HybridExamGraderController::class, 'save'])->name('attempts.grade.save');
+        Route::get('/attempts',                  [HybridExamController::class, 'attempts'])->name('attempts.index');
+        Route::get('/attempts/{attempt}/grade',  [HybridExamGraderController::class, 'show'])->name('attempts.grade');
+        Route::post('/attempts/{attempt}/grade', [HybridExamGraderController::class, 'save'])->name('attempts.grade.save');
     });
+
 Route::match(['get', 'post'], 'staff/hybrid/papers/{paper}/preview',
         [\App\Http\Controllers\HybridExamController::class, 'preview'])
     ->middleware('auth')
     ->name('staff.hybrid.papers.preview');
-    
-    Route::post('staff/hybrid/attempts/{attempt}/grade/save',
+
+Route::post('staff/hybrid/attempts/{attempt}/grade/save',
         [\App\Http\Controllers\HybridExamController::class, 'saveGrades'])
     ->middleware('auth')
     ->name('staff.hybrid.attempts.grade.save');
-    
-    Route::post('staff/hybrid/papers/{paper}/assign',
+
+Route::post('staff/hybrid/papers/{paper}/assign',
         [\App\Http\Controllers\HybridExamController::class, 'assignTeacher'])
     ->middleware('auth')
     ->name('staff.hybrid.papers.assign');
-    
-    
-    Route::middleware('auth')->group(function () {
+
+Route::middleware('auth')->group(function () {
     $results = \App\Http\Controllers\HybridResultController::class;
 
     Route::get('my-report-card', [$results, 'mine'])->name('hybrid.report-card');
     Route::get('staff/hybrid/results', [$results, 'index'])->name('staff.hybrid.results.index');
     Route::get('staff/hybrid/results/{user}', [$results, 'show'])->name('staff.hybrid.results.show');
 });
+
 // ---------------------------------------------------------
 // HYBRID — STUDENT SIDE  (/hybrid/*)
 // ---------------------------------------------------------
 Route::middleware(['auth'])->prefix('hybrid')->name('hybrid.')->group(function () {
 
-    Route::get ('/exams',                    [HybridExamController::class, 'index'])->name('exams.index');
-    Route::get ('/exams/{paper}',            [HybridExamController::class, 'show'])->name('exams.show');
-    Route::post('/exams/{paper}/start',      [HybridExamAttemptController::class, 'start'])->name('attempts.start');
+    Route::get('/exams',                    [HybridExamController::class, 'index'])->name('exams.index');
+    Route::get('/exams/{paper}',            [HybridExamController::class, 'show'])->name('exams.show');
+    Route::post('/exams/{paper}/start',     [HybridExamAttemptController::class, 'start'])->name('attempts.start');
 
-    Route::get ('/attempt/{attempt}',        [HybridExamAttemptController::class, 'take'])->name('attempts.take');
-    Route::post('/attempt/{attempt}/save',   [HybridExamAttemptController::class, 'saveAnswer'])->name('attempts.save');
+    Route::get('/attempt/{attempt}',        [HybridExamAttemptController::class, 'take'])->name('attempts.take');
+    Route::post('/attempt/{attempt}/save',  [HybridExamAttemptController::class, 'saveAnswer'])->name('attempts.save');
     Route::post('/attempt/{attempt}/upload', [HybridExamAttemptController::class, 'uploadPractical'])->name('attempts.upload');
     Route::post('/attempt/{attempt}/submit', [HybridExamAttemptController::class, 'submit'])->name('attempts.submit');
     Route::post('/attempt/{attempt}/log',    [HybridExamAttemptController::class, 'logEvent'])->name('attempts.log');
-    Route::get ('/attempt/{attempt}/result', [HybridExamAttemptController::class, 'result'])->name('attempts.result');
+    Route::get('/attempt/{attempt}/result', [HybridExamAttemptController::class, 'result'])->name('attempts.result');
 });
-
-
-
-
-
-
-
-use App\Http\Controllers\SuperAdmin\AuthController;
-use App\Http\Controllers\SuperAdmin\DashboardController;
-use App\Http\Controllers\SuperAdmin\AuditLogController;
-use App\Http\Controllers\SuperAdmin\UserController;
-use App\Http\Controllers\SuperAdmin\ActivityController;
-use App\Http\Controllers\SuperAdmin\ActivityLogController;
-
-Route::prefix('super-admin')->name('superadmin.')->group(function () {
-
-    // Guest Routes (Login)
-    Route::middleware('guest:super_admin')->group(function () {
-        Route::get('login', [AuthController::class, 'showLogin'])->name('login');
-        Route::post('login', [AuthController::class, 'login'])->name('login.submit');
-    });
-
-
-
-
-        Route::get('forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
-        Route::post('forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email')->middleware('throttle:5,1');
-        Route::get('reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
-        Route::post('reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
-
-
-    Route::post('logout', [AuthController::class, 'logout'])->name('logout');
-    // Authenticated Routes
-    Route::middleware('auth:super_admin')->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-        Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-
-        // Audit Logs
-        Route::get('/audit-trails', [AuditLogController::class, 'index'])->name('audit');
-
-        // Users (resource already includes index, create, store, show, edit, update, destroy)
-        Route::resource('users', UserController::class);
-        Route::patch('users/{user}/role',           [UserController::class, 'changeRole'])->name('users.role');
-        Route::patch('users/{user}/suspend',        [UserController::class, 'suspend'])->name('users.suspend');
-        Route::patch('users/{user}/activate',       [UserController::class, 'activate'])->name('users.activate');
-        Route::patch('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
-
-        Route::resource('admissions', AdmissionController::class);
-
-        // Activity
-        Route::prefix('activity')->name('activity.')->group(function () {
-
-            // Pages
-           Route::get('/',                         [ActivityController::class, 'index'])->name('index');
-Route::get('users/{user}',              [ActivityController::class, 'showUser'])->name('users.show');
-Route::get('super-admins/{superAdmin}', [ActivityController::class, 'showSuperAdmin'])->name('super-admin');
-
-            // Log tools
-            Route::delete('logs/bulk',  [ActivityLogController::class, 'bulkDestroy'])->name('logs.bulk');
-            Route::delete('logs/prune', [ActivityLogController::class, 'prune'])->name('prune');
-            Route::delete('logs/{log}', [ActivityLogController::class, 'destroy'])->whereNumber('log')->name('logs.destroy');
-
-            Route::get('{kind}/{id}/export',  [ActivityLogController::class, 'export'])
-                ->whereIn('kind', ['user', 'super-admin'])->whereNumber('id')->name('export');
-            Route::delete('{kind}/{id}/logs', [ActivityLogController::class, 'clear'])
-                ->whereIn('kind', ['user', 'super-admin'])->whereNumber('id')->name('clear');
-        });
-    });
-});
-
 
 Route::get('/_route-check', function () {
     return response()->json([
@@ -697,16 +672,67 @@ Route::get('/_route-check', function () {
     ]);
 });
 
+/*
+|--------------------------------------------------------------------------
+| MESSAGES — user inbox (web guard, all roles)
+|--------------------------------------------------------------------------
+| Everyone with a login uses this: staff, parents, students, admins.
+| The layout is resolved inside MessageController::layout().
+|
+| ⚠️ This is the ONLY route group allowed to register the /messages URI.
+| Any duplicate here is what sent staff/students to the superadmin view.
+*/
+Route::middleware('auth')
+    ->prefix('messages')
+    ->name('messages.')
+    ->group(function () {
+        Route::get('/',                [MessageController::class, 'index'])->name('index');
+        Route::get('/new',             [MessageController::class, 'create'])->name('create');
+        Route::get('/recipients',      [MessageController::class, 'recipients'])->name('recipients');
+        Route::post('/',               [MessageController::class, 'store'])
+            ->middleware('throttle:30,1')->name('store');
+        Route::get('/{conversation}',  [MessageController::class, 'show'])->name('show');
+        Route::post('/{conversation}', [MessageController::class, 'reply'])
+            ->middleware('throttle:60,1')->name('reply');
+    });
 
+/*
+|--------------------------------------------------------------------------
+| SUPER-ADMIN — MESSAGE OVERSIGHT (super_admin guard, its own URI)
+|--------------------------------------------------------------------------
+| Deliberately lives at /superadmin/messages, NOT /messages, so it can
+| never shadow the inbox above. Guarded by the super_admin guard so
+| the superadmin layout's $user lookup is always populated.
+|
+| ⚠️ Do NOT register MessageOversightController against the /messages URI
+| anywhere else in this file — that was the source of the whole bug.
+*/
+Route::middleware('auth:super_admin')
+    ->prefix('superadmin/messages')
+    ->name('superadmin.messages.')
+    ->group(function () {
+        Route::get('/',               [MessageOversightController::class, 'index'])->name('index');
+        Route::get('/{conversation}', [MessageOversightController::class, 'show'])->name('show');
+    });
 
-Route::middleware('auth')->prefix('messages')->name('messages.')->group(function () {
-    Route::get('/',                  [MessageController::class, 'index'])->name('index');
-    Route::get('/new',               [MessageController::class, 'create'])->name('create');
-    Route::get('/recipients',        [MessageController::class, 'recipients'])->name('recipients');
-    Route::post('/',                 [MessageController::class, 'store'])->middleware('throttle:30,1')->name('store');
-    Route::get('/{conversation}',    [MessageController::class, 'show'])->name('show');
-    Route::post('/{conversation}',   [MessageController::class, 'reply'])->middleware('throttle:60,1')->name('reply');
+/*
+|--------------------------------------------------------------------------
+| PROMOTIONS
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:admin'])->prefix('portal/admin')->name('portal.admin.')->group(function () {
+    Route::get('promotions',         [PromotionController::class, 'index'])->name('promotions.index');
+    Route::post('promotions',        [PromotionController::class, 'store'])->name('promotions.store');
+    Route::get('promotions/history', [PromotionController::class, 'history'])->name('promotions.history');
 });
+
+/*
+|--------------------------------------------------------------------------
+| QUICK ACTIONS (dashboard widgets)
+|--------------------------------------------------------------------------
+*/
+Route::post('dashboard/refresh',          [QuickActionController::class, 'refresh'])->name('dashboard.refresh');
+Route::post('quick/applications/{application}', [QuickActionController::class, 'application'])->name('quick.applications.decide');
+Route::post('quick/videos/{video}',       [QuickActionController::class, 'video'])->name('quick.videos.decide');
+
 require __DIR__.'/superadmin.php';
-
-

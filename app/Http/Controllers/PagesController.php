@@ -35,35 +35,26 @@ class PagesController extends Controller
     public function portal(){
         return view('front.portal');
     }
-    
-    public function staff()
+   public function staff()
 {
     $staff = \App\Models\Staff::with('user')
         ->whereHas('user', function ($q) {
-            $q->where('status', 'active');   // only active staff shown publicly
+            $q->where('status', 'active')
+              ->whereHas('role', fn ($r) => $r->where('name', 'admin'));
         })
         ->orderBy('department')
         ->orderBy('last_name')
         ->get();
 
-    // Group by department for the department sections
-    $byDepartment = $staff->groupBy(function ($s) {
-        return $s->department ?: 'General';
-    });
+    $byDepartment = $staff->groupBy(fn ($s) => $s->department ?: 'General');
+    $departments  = $byDepartment->keys()->sort()->values();
 
-    // Unique departments for the filter dropdown
-    $departments = $byDepartment->keys()->sort()->values();
-
-    // Counts for the stats bar
     $totals = [
         'total'       => $staff->count(),
         'departments' => $departments->count(),
-        'leadership'  => $staff->filter(fn ($s) =>
-            in_array(strtolower($s->position ?? ''), [
-                'principal', 'vice principal', 'head of school',
-                'dean', 'bursar',
-            ])
-        )->count(),
+        'leadership'  => $staff->filter(fn ($s) => in_array(strtolower($s->position ?? ''), [
+            'principal', 'vice principal', 'head of school', 'dean', 'bursar',
+        ]))->count(),
     ];
 
     return view('front.staff', compact('staff', 'byDepartment', 'departments', 'totals'));

@@ -22,7 +22,7 @@
 </style>
 
 <div class="cm-wrap">
-  <a class="cm-back" href="{{ route('admin.contact-messages.index') }}">← Back to messages</a>
+  <a class="cm-back" href="{{ route('portal.admin.contact-messages.index') }}">← Back to messages</a>
 
   <div class="cm-card">
     <div class="cm-head">
@@ -45,12 +45,12 @@
       <a class="cm-btn cm-btn--primary"
          href="mailto:{{ $message->email }}?subject={{ rawurlencode('Re: ' . $message->subject) }}">Reply by email</a>
 
-      <form method="POST" action="{{ route('admin.contact-messages.toggle-read', $message) }}">
+      <form method="POST" action="{{ route('portal.admin.contact-messages.toggle-read', $message) }}">
         @csrf @method('PATCH')
         <button class="cm-btn" type="submit">Mark as unread</button>
       </form>
 
-      <form method="POST" action="{{ route('admin.contact-messages.destroy', $message) }}" class="js-delete">
+      <form method="POST" action="{{ route('portal.admin.contact-messages.destroy', $message) }}" class="js-delete">
         @csrf @method('DELETE')
         <button class="cm-btn cm-btn--danger" type="submit">Delete</button>
       </form>

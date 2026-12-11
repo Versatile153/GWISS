@@ -2,9 +2,9 @@
 
 namespace App\Imports;
 
+use App\Imports\Concerns\ResolvesResultData;
 use App\Models\ResultColumn;
 use App\Models\ResultEntry;
-use App\Models\ResultSheet;
 use App\Models\Student;
 use App\Models\Subject;
 use Illuminate\Support\Collection;
@@ -14,6 +14,8 @@ use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
 class StaffResultsImport implements ToCollection, WithHeadingRow, SkipsEmptyRows
 {
+    use ResolvesResultData;
+
     private int $classId;
     private int $subjectId;
     private string $term;
@@ -51,24 +53,25 @@ class StaffResultsImport implements ToCollection, WithHeadingRow, SkipsEmptyRows
         $dbColumns = ResultColumn::ordered()->get();
         $headings  = array_keys($rows->first()->toArray());
 
-        $columnMap = [];
-        foreach ($dbColumns as $col) {
-            $targetHeading = strtolower(trim(preg_replace('/[^a-z0-9]+/', '_', $col->label), '_'));
-            $rawKey        = strtolower(trim($col->key));
+        [$columnMap, $missing] = $this->buildColumnMap($dbColumns, $headings);
 
-            foreach ($headings as $heading) {
-                if ($heading === $targetHeading || $heading === $rawKey) {
-                    $columnMap[$col->key] = $heading;
-                    break;
-                }
-            }
+        if ($columnMap === []) {
+            $this->errors[] = 'No score columns matched the template. '
+                . 'Expected headers for: ' . $dbColumns->pluck('label')->implode(', ')
+                . '. Got: ' . implode(', ', $headings);
+            return;
+        }
+
+        foreach ($missing as $label) {
+            $this->errors[] = "Column '{$label}' was not found in the uploaded file, so it was not imported "
+                . '(existing values were kept). Headings found: ' . implode(', ', $headings);
         }
 
         foreach ($rows as $index => $row) {
             $excelRowNum = $index + 2;
 
-            $admNo = trim($row['adm_no'] ?? '');
-            $name  = trim($row['full_name'] ?? '');
+            $admNo = trim((string) ($row['adm_no'] ?? ''));
+            $name  = trim((string) ($row['full_name'] ?? ''));
 
             if ($admNo === '' && $name === '') {
                 continue;
@@ -85,22 +88,19 @@ class StaffResultsImport implements ToCollection, WithHeadingRow, SkipsEmptyRows
                 continue;
             }
 
-            $scores    = [];
-            $hasScores = false;
+            $fileScores = [];
+            $hasScores  = false;
 
             foreach ($dbColumns as $col) {
-                if (isset($columnMap[$col->key])) {
-                    $excelHeading = $columnMap[$col->key];
-                    $score        = $row[$excelHeading] ?? null;
+                if (! isset($columnMap[$col->key])) {
+                    continue;
+                }
 
-                    if ($score !== null && $score !== '') {
-                        $scores[$col->key] = (float) $score;
-                        $hasScores = true;
-                    } else {
-                        $scores[$col->key] = null;
-                    }
-                } else {
-                    $scores[$col->key] = null;
+                $value = $this->parseScore($row[$columnMap[$col->key]] ?? null, (string) $col->label, $excelRowNum, $name);
+                $fileScores[$col->key] = $value;
+
+                if ($value !== null) {
+                    $hasScores = true;
                 }
             }
 
@@ -108,47 +108,61 @@ class StaffResultsImport implements ToCollection, WithHeadingRow, SkipsEmptyRows
                 continue;
             }
 
-            $total = array_sum(array_filter($scores, fn ($v) => $v !== null));
+            // CANONICAL KEY: identical to ResultsImport (user_id, falling back to id).
+            $studentFk = $student->user_id ?? $student->id;
 
-            // CANONICAL KEY — must match ResultsImport exactly.
-            $sheet = ResultSheet::firstOrCreate([
-                'student_id'      => $student->user_id,
-                'school_class_id' => $this->classId,
-                'term'            => $this->term,
-                'session'         => $this->session,
-            ]);
-
-            $existing = ResultEntry::where('result_sheet_id', $sheet->id)
-                ->where('subject', $subjectName)
-                ->first();
-
-            // POLICY: Admin wins. Staff may not overwrite admin rows.
-            if ($existing && $existing->source === 'admin') {
+            if (! $studentFk) {
                 $this->skippedCount++;
-                $this->errors[] = "Row {$excelRowNum}: {$subjectName} for {$name} was already imported by admin — skipped.";
+                $this->errors[] = "Row {$excelRowNum}: Student '{$name}' has no user_id/id; cannot create result sheet.";
                 continue;
             }
 
-            // Staff may overwrite staff rows (any staff member).
-            ResultEntry::updateOrCreate(
-                [
-                    'result_sheet_id' => $sheet->id,
-                    'subject'         => $subjectName,
-                ],
-                [
-                    'scores'           => $scores,
-                    'total'            => $total,
-                    'source'           => 'staff',
-                    'updated_by'       => $this->userId,
-                    'last_imported_at' => now(),
-                ]
-            );
+            try {
+                $sheet = $this->findOrCreateSheet($studentFk);
 
-            if ($existing) {
-                $this->overwrittenCount++;
+                $existing = ResultEntry::where('result_sheet_id', $sheet->id)
+                    ->where('subject', $subjectName)
+                    ->first();
+
+                // POLICY: Admin wins. Staff may not overwrite admin rows.
+                if ($existing && $existing->source === 'admin') {
+                    $this->skippedCount++;
+                    $this->errors[] = "Row {$excelRowNum}: {$subjectName} for {$name} was already imported by admin; skipped.";
+                    continue;
+                }
+
+                $this->alignSheetClass($sheet, $excelRowNum, $name);
+
+                // Columns missing from the file keep whatever was saved before.
+                $old    = $this->oldScores($existing);
+                $scores = [];
+                foreach ($dbColumns as $col) {
+                    $scores[$col->key] = array_key_exists($col->key, $fileScores)
+                        ? $fileScores[$col->key]
+                        : ($old[$col->key] ?? null);
+                }
+
+                $total = array_sum(array_filter($scores, fn ($v) => $v !== null));
+
+                ResultEntry::updateOrCreate(
+                    ['result_sheet_id' => $sheet->id, 'subject' => $subjectName],
+                    [
+                        'scores'           => $scores,
+                        'total'            => $total,
+                        'source'           => 'staff',
+                        'updated_by'       => $this->userId,
+                        'last_imported_at' => now(),
+                    ]
+                );
+
+                if ($existing) {
+                    $this->overwrittenCount++;
+                }
+                $this->entriesCount++;
+            } catch (\Throwable $e) {
+                $this->skippedCount++;
+                $this->errors[] = "Row {$excelRowNum}: Could not save {$subjectName} for '{$name}': " . $e->getMessage();
             }
-
-            $this->entriesCount++;
         }
     }
 

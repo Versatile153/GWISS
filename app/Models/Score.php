@@ -14,17 +14,29 @@ class Score extends Model
         });
     }
 
+    /**
+     * Kept as it was so existing pages keep working.
+     * NOTE: scores.student_id holds a students.id, so this does not reliably
+     * return the right user. Prefer studentProfile() for names and classes.
+     */
     public function student()
     {
         return $this->belongsTo(User::class, 'student_id');
+    }
+
+    /** The student this score belongs to (scores.student_id = students.id). */
+    public function studentProfile()
+    {
+        return $this->belongsTo(Student::class, 'student_id');
     }
 
     public function schoolClass()
     {
         return $this->belongsTo(SchoolClass::class);
     }
+
     public function subjectModel()
-{
-    return $this->belongsTo(Subject::class, 'subject', 'name');
-}
+    {
+        return $this->belongsTo(Subject::class, 'subject', 'name');
+    }
 }

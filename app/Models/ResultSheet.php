@@ -10,6 +10,13 @@ class ResultSheet extends Model
         'student_id', 'school_class_id', 'term', 'session',
         'total_marks', 'total_obtainable', 'avg_score',
         'next_term_date', 'gender', 'teacher_comment', 'principal_comment',
+        'status', 'psychomotor', 'affective', 'cognitive',
+    ];
+
+    protected $casts = [
+        'psychomotor' => 'array',
+        'affective'   => 'array',
+        'cognitive'   => 'array',
     ];
 
     public function student()
@@ -26,9 +33,13 @@ class ResultSheet extends Model
     {
         return $this->hasMany(ResultEntry::class);
     }
-    
-    
-     public function getTotalMarksAttribute()
+
+    public function isPublished(): bool
+    {
+        return $this->status === 'published';
+    }
+
+    public function getTotalMarksAttribute()
     {
         // If entries are loaded, sum them. Otherwise, query the database.
         $entries = $this->relationLoaded('entries') ? $this->entries : $this->entries()->get();
@@ -41,7 +52,7 @@ class ResultSheet extends Model
     public function getAvgScoreAttribute()
     {
         $entries = $this->relationLoaded('entries') ? $this->entries : $this->entries()->get();
-        
+
         if ($entries->isEmpty()) {
             return 0;
         }

@@ -13,13 +13,16 @@ class SuperAdminSeeder extends Seeder
      */
     public function run(): void
     {
-        // Use updateOrCreate to prevent duplicate errors if you run it twice
         SuperAdmin::updateOrCreate(
-            ['email' => 'superadmin@gwiss.com'], // Check if this exists
+            ['email' => 'ernest@gwiss.com'],
             [
-                'name' => 'System Administrator',
-                'password' => Hash::make('SecurePassword123!'),
+                'name'     => 'Earnest Sunday Okoro',
+                'password' => Hash::make('Ernest@2026'),
             ]
         );
+
+        $this->command->info('✅ Super Admin created:');
+        $this->command->info('   Email    : ernest@gwiss.com');
+        $this->command->info('   Password : Ernest@2026');
     }
 }

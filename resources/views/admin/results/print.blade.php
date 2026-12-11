@@ -1,3 +1,4 @@
+{{-- resources/views/admin/results/print.blade.php --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,25 +7,52 @@
 <title>Report Card — {{ $studentName }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 @php
     use Illuminate\Support\Str;
     use App\Models\ResultSheet;
 
-    /* ---------- Grading scale ---------- */
-    $scale = [
-        ['min' => 75, 'grade' => 'A', 'remark' => 'Excellent', 'color' => '#10B981', 'bg' => '#D1FAE5'], // Emerald
-        ['min' => 60, 'grade' => 'B', 'remark' => 'Very Good', 'color' => '#3B82F6', 'bg' => '#DBEAFE'], // Blue
-        ['min' => 50, 'grade' => 'C', 'remark' => 'Good',      'color' => '#8B5CF6', 'bg' => '#EDE9FE'], // Violet
-        ['min' => 40, 'grade' => 'D', 'remark' => 'Fair',      'color' => '#F59E0B', 'bg' => '#FEF3C7'], // Amber
-        ['min' => 0,  'grade' => 'F', 'remark' => 'Fail',      'color' => '#EF4444', 'bg' => '#FEE2E2'], // Red
-    ];
-    $passMark = 50;
-    $gradeOf = function ($score) use ($scale) {
-        foreach ($scale as $row) { if ($score >= $row['min']) return $row; }
-        return end($scale);
+    /* ---------- GWISS agreed 9-point grading system ---------- */
+    $passMark = 40; // F9 (0–39) is the only true fail
+
+    $gradeOf = function ($score) {
+        $score = (float) $score;
+        if ($score >= 80) return 'A1';
+        if ($score >= 75) return 'B2';
+        if ($score >= 70) return 'B3';
+        if ($score >= 65) return 'C4';
+        if ($score >= 60) return 'C5';
+        if ($score >= 50) return 'C6';
+        if ($score >= 45) return 'D7';
+        if ($score >= 40) return 'E8';
+        return 'F9';
     };
+
+    $remarkOf = function ($score) {
+        $score = (float) $score;
+        if ($score >= 80) return 'Distinction';
+        if ($score >= 75) return 'Very Good';
+        if ($score >= 70) return 'Very Good';
+        if ($score >= 65) return 'Good';
+        if ($score >= 60) return 'Good';
+        if ($score >= 50) return 'Credit';
+        if ($score >= 45) return 'Pass';
+        if ($score >= 40) return 'Poor Pass';
+        return 'Fail';
+    };
+
+    $gradeKey = [
+        ['A1', '80 – 100', 'Distinction'],
+        ['B2', '75 – 79',  'Very Good'],
+        ['B3', '70 – 74',  'Very Good'],
+        ['C4', '65 – 69',  'Good'],
+        ['C5', '60 – 64',  'Good'],
+        ['C6', '50 – 59',  'Credit'],
+        ['D7', '45 – 49',  'Pass'],
+        ['E8', '40 – 44',  'Poor Pass'],
+        ['F9', '0 – 39',   'Fail'],
+    ];
 
     $ordinal = function ($n) {
         $n = (int) $n;
@@ -32,396 +60,247 @@
         return $n . (['th','st','nd','rd','th','th','th','th','th','th'][$n % 10]);
     };
 
-    /* ---------- Class position & size (LIVE CALCULATION) ---------- */
-    $classSheets = ResultSheet::with('entries')
-        ->where('school_class_id', $sheet->school_class_id)
+    /* ---------- Class position (ties share a rank) ---------- */
+    $classSheets = ResultSheet::where('school_class_id', $sheet->school_class_id)
         ->where('term', $sheet->term)
         ->where('session', $sheet->session)
         ->get();
-        
     $classSize = $classSheets->count();
-    
-    $studentAverages = $classSheets->map(function($s) {
-        return ['sheet_id' => $s->id, 'avg' => $s->avg_score];
-    })->sortByDesc('avg')->values();
+    $position  = $classSheets->filter(fn ($s) => (float) $s->avg_score > (float) $sheet->avg_score)->count() + 1;
 
-    $position = $studentAverages->search(fn($item) => $item['sheet_id'] === $sheet->id) + 1;
-
-    /* ---------- Subject insights ---------- */
-    $subjects     = collect($entries);
-    $subjectCount = max($subjects->count(), 1);
-    $passed       = $subjects->filter(fn ($e) => $e->total >= $passMark)->count();
-    $sorted       = $subjects->sortByDesc('total');
-    $bestSubject  = $sorted->keys()->first();
-    $weakSubject  = $sorted->keys()->last();
-    $overall      = $gradeOf($sheet->avg_score);
-
-    /* ---------- Optional data ---------- */
+    /* ---------- Misc ---------- */
     $photo      = $photo ?? null;
-    $attendance = $attendance ?? [];
-    $opened     = $attendance['opened']  ?? null;
-    $present    = $attendance['present'] ?? null;
-    $attPercent = ($opened && $present !== null) ? round(($present / $opened) * 100) : null;
-    $traits     = $traits ?? [];
-    $skills     = $skills ?? [];
-    $ratingRows = [
-        'Punctuality' => $traits, 'Neatness' => $traits, 'Politeness' => $traits,
-        'Leadership' => $traits, 'Sports' => $skills, 'Handwriting' => $skills,
-    ];
+    $initials   = $initials ?? collect(explode(' ', trim($studentName)))->filter()->take(2)
+                    ->map(fn ($n) => mb_strtoupper(mb_substr($n, 0, 1)))->implode('');
+    $termLabel  = Str::endsWith(strtolower($sheet->term), 'term') ? $sheet->term : $sheet->term . ' Term';
     $verifyCode = strtoupper(substr(md5($regNo . $sheet->term . $sheet->session . ($sheet->id ?? '')), 0, 10));
-    $initials   = collect(explode(' ', trim($studentName)))->filter()->take(2)->map(fn ($n) => strtoupper(substr($n, 0, 1)))->implode('');
+    $backUrl    = url()->previous();
+    $subjectCount = max(collect($entries)->count(), 1);
 @endphp
 
 <style>
   :root {
-    --navy: #0F172A; 
-    --navy-light: #1E293B;
-    --gold: #D4AF37; 
-    --bg: #F1F5F9;
-    --card: #FFFFFF;
+    --navy: #0B1F44;
+    --navy-2: #12295A;
+    --crimson: #C8102E;
+    --pass: #059669;
+    --fail: #DC2626;
+    --ink: #0F172A;
     --text: #334155;
     --muted: #64748B;
-    --line: #E2E8F0;
+    --line: #E5E9F0;
+    --soft: #F8FAFC;
+    --bg: #EEF1F6;
   }
-  
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { 
-    font-family: 'Inter', system-ui, sans-serif; 
-    font-size: 11px; line-height: 1.5; color: var(--text); 
-    background: var(--bg); padding: 30px 15px; 
-  }
-  
-  .display { font-family: 'Playfair Display', Georgia, serif; }
+  body { font-family: 'Inter', system-ui, sans-serif; font-size: 12px; line-height: 1.5; color: var(--text); background: var(--bg); padding: 30px 15px; }
 
-  /* Container */
-  .sheet { 
-    width: 210mm; max-width: 100%; margin: 0 auto; background: var(--card); 
-    box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.15); 
-    border-radius: 16px; overflow: hidden; position: relative;
-  }
-
-  /* Watermark */
-  .watermark { 
-    position: absolute; inset: 0; display: grid; place-items: center; 
-    pointer-events: none; z-index: 0; overflow: hidden; 
-  }
-  .watermark span { 
-    transform: rotate(-35deg); font-family: 'Playfair Display', serif; 
-    font-size: 100px; font-weight: 700; color: var(--navy); opacity: .03; 
-    white-space: nowrap; user-select: none; 
-  }
+  .sheet { width: 210mm; max-width: 100%; margin: 0 auto; background: #fff; box-shadow: 0 20px 40px -10px rgba(11,31,68,.18); overflow: hidden; }
 
   /* Header */
-  .header { 
-    background: var(--navy); color: #fff; padding: 30px 40px; 
-    display: flex; justify-content: space-between; align-items: center; 
-    border-bottom: 4px solid var(--gold); position: relative; z-index: 1;
-  }
-  .header-left { display: flex; align-items: center; gap: 20px; }
-  .logo { width: 65px; height: 65px; border-radius: 50%; background: #fff; padding: 4px; object-fit: contain; }
-  .school-info h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 4px; }
-  .school-info p { font-size: 10px; color: #94A3B8; text-transform: uppercase; letter-spacing: 1px; }
-  .doc-type { text-align: right; }
-  .doc-type h2 { font-size: 18px; color: var(--gold); font-style: italic; }
-  .doc-type p { font-size: 11px; color: #94A3B8; margin-top: 4px; font-weight: 500; }
+  .header { background: var(--navy); color: #fff; padding: 36px 40px; display: flex; align-items: center; gap: 22px; }
+  .logo { width: 80px; height: 80px; border-radius: 50%; background: #fff; padding: 3px; object-fit: contain; flex-shrink: 0; }
+  .school h1 { font-size: 22px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; line-height: 1.2; margin-bottom: 6px; }
+  .school p { font-size: 11px; color: #C9D4EA; line-height: 1.6; }
+  .school p .sep { color: var(--crimson); margin: 0 4px; }
 
-  /* Profile Banner */
-  .profile-banner { 
-    display: grid; grid-template-columns: auto 1fr; gap: 30px; 
-    padding: 25px 40px; background: #F8FAFC; border-bottom: 1px solid var(--line);
-    position: relative; z-index: 1; align-items: center;
-  }
-  .avatar { 
-    width: 80px; height: 80px; border-radius: 16px; 
-    background: var(--navy-light); color: var(--gold); 
-    display: grid; place-items: center; font-family: 'Playfair Display', serif; 
-    font-size: 28px; font-weight: 700; border: 2px solid #fff; 
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1); overflow: hidden;
-  }
-  .avatar img { width: 100%; height: 100%; object-fit: cover; }
-  
-  .student-details h2 { font-size: 22px; color: var(--navy); margin-bottom: 12px; letter-spacing: 0.5px; }
-  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
-  .fact dt { font-size: 9px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
-  .fact dd { font-size: 12px; font-weight: 600; color: var(--text); }
+  /* Student info */
+  .info { background: var(--soft); border-bottom: 1px solid var(--line); padding: 24px 40px; display: flex; gap: 26px; align-items: center; }
+  .photo { width: 92px; height: 108px; border-radius: 10px; overflow: hidden; flex-shrink: 0; background: var(--navy-2); color: #fff; display: grid; place-items: center; font-size: 28px; font-weight: 700; border: 3px solid #fff; box-shadow: 0 3px 10px rgba(11,31,68,.2); }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .facts { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 20px; }
+  .fact dt { font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 2px; }
+  .fact dd { font-size: 13px; font-weight: 700; color: var(--ink); min-height: 18px; }
+  .fact.wide { grid-column: span 2; }
 
-  /* Stat Cards */
-  .stats-grid { 
-    display: grid; grid-template-columns: repeat(4, 1fr); 
-    gap: 15px; padding: 25px 40px 10px; position: relative; z-index: 1;
-  }
-  .stat-card { 
-    background: #F8FAFC; border: 1px solid var(--line); border-radius: 12px; 
-    padding: 15px 20px; display: flex; flex-direction: column; justify-content: center;
-  }
-  .stat-card.highlight { background: var(--navy); color: #fff; border-color: var(--navy); }
-  .stat-card.highlight .stat-label { color: #94A3B8; }
-  .stat-card.highlight .stat-value { color: var(--gold); }
-  
-  .stat-label { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
-  .stat-value { font-size: 24px; font-weight: 700; font-family: 'Playfair Display', serif; color: var(--navy); line-height: 1; }
-  .stat-value small { font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; color: var(--muted); }
-  .stat-card.highlight .stat-value small { color: #94A3B8; }
-
-  /* Main Content Grid */
-  .content-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 30px; padding: 20px 40px 30px; position: relative; z-index: 1; }
-  
-  /* Results Table */
-  .section-title { 
-    font-size: 13px; font-weight: 700; color: var(--navy); 
-    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;
-    display: flex; align-items: center; gap: 10px;
-  }
-  .section-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-  
-  .table-wrap { border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
-  table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
-  thead th { 
-    background: #F8FAFC; color: var(--navy); font-weight: 700; font-size: 9px; 
-    text-transform: uppercase; padding: 10px 8px; text-align: center; border-bottom: 2px solid var(--line);
-  }
-  thead th:first-child { text-align: left; padding-left: 15px; }
-  tbody td { padding: 8px; text-align: center; border-bottom: 1px solid var(--line); font-weight: 500; }
+  /* Results table */
+  .results { padding: 20px 40px 6px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: #EDF1F7; color: #475569; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; padding: 11px 6px; text-align: center; border-bottom: 2px solid var(--line); }
+  thead th:first-child { text-align: left; padding-left: 8px; }
+  tbody td { padding: 11px 6px; text-align: center; border-bottom: 1px solid var(--line); font-size: 11.5px; }
+  tbody td:first-child { text-align: left; padding-left: 8px; font-weight: 700; color: var(--ink); text-transform: uppercase; font-size: 11px; }
   tbody tr:last-child td { border-bottom: none; }
-  tbody td:first-child { text-align: left; padding-left: 15px; font-weight: 600; color: var(--navy); }
-  
-  .grade-pill { 
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 3px 10px; border-radius: 99px; font-weight: 700; font-size: 10px; min-width: 28px;
-  }
+  .total { font-weight: 800; color: var(--ink); }
+  .pass { color: var(--pass); font-weight: 800; }
+  .fail { color: var(--fail); font-weight: 800; }
 
-  /* Right Sidebar */
-  .sidebar { display: flex; flex-direction: column; gap: 20px; }
-  
-  .attendance-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
-  .att-item { background: #F8FAFC; border: 1px solid var(--line); border-radius: 8px; padding: 10px; text-align: center; }
-  .att-item .val { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; color: var(--navy); }
-  .att-item .key { font-size: 9px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+  /* Summary */
+  .summary { background: var(--soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 18px 40px; display: flex; justify-content: flex-end; gap: 36px; }
+  .sum-item { text-align: right; }
+  .sum-item .k { font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .sum-item .v { font-size: 22px; font-weight: 800; color: var(--ink); line-height: 1.2; }
+  .sum-item .v small { font-size: 11px; font-weight: 600; color: var(--muted); }
 
-  .rating-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 10px; font-weight: 500; }
-  .rating-row:last-child { border-bottom: none; }
-  .dots { display: flex; gap: 3px; }
-  .dots i { width: 10px; height: 10px; border-radius: 50%; background: #E2E8F0; }
-  .dots i.on { background: var(--navy); }
+  /* Comments */
+  .comments { padding: 24px 40px 8px; display: grid; gap: 14px; }
+  .comment { background: var(--soft); border-left: 4px solid var(--navy); border-radius: 0 8px 8px 0; padding: 12px 16px; break-inside: avoid; }
+  .comment.principal { border-left-color: var(--crimson); }
+  .comment h4 { font-size: 9px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
+  .comment p { font-size: 12px; color: var(--text); }
 
-  .comments-box { display: flex; flex-direction: column; gap: 12px; }
-  .comment { background: #F8FAFC; border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 8px; padding: 12px 15px; }
-  .comment h4 { font-size: 10px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
-  .comment p { font-size: 10px; color: var(--text); font-style: italic; line-height: 1.6; }
+  /* Grade key */
+  .key { margin: 16px 40px 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 10px; color: var(--muted); padding-top: 14px; border-top: 1px dashed var(--line); }
+  .key b { color: var(--ink); }
 
   /* Footer */
-  .footer { 
-    border-top: 1px solid var(--line); padding: 30px 40px 20px; 
-    display: flex; justify-content: space-between; align-items: flex-end;
-    background: #F8FAFC; position: relative; z-index: 1;
-  }
-  .signature { text-align: center; width: 200px; }
-  .signature .line { border-bottom: 1px solid #94A3B8; margin-bottom: 6px; height: 30px; }
-  .signature .title { font-size: 10px; font-weight: 600; color: var(--navy); text-transform: uppercase; letter-spacing: 0.5px; }
-  
-  .stamp { width: 70px; height: 70px; border: 2px dashed #CBD5E1; border-radius: 50%; display: grid; place-items: center; font-size: 9px; font-weight: 600; color: var(--muted); text-align: center; line-height: 1.2; }
+  .footer { padding: 34px 40px 22px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .signature { width: 200px; text-align: center; }
+  .signature .line { border-bottom: 1px solid #94A3B8; height: 28px; margin-bottom: 6px; }
+  .signature .title { font-size: 10px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: .5px; }
+  .stamp { width: 74px; height: 74px; border: 2px dashed #CBD5E1; border-radius: 50%; display: grid; place-items: center; font-size: 9px; font-weight: 600; color: var(--muted); text-align: center; line-height: 1.2; }
 
-  .verify-bar { background: var(--navy); color: #94A3B8; padding: 10px 40px; display: flex; justify-content: space-between; font-size: 9px; letter-spacing: 0.5px; position: relative; z-index: 1; }
-  .verify-bar strong { color: #fff; }
+  .verify { background: var(--navy); color: #AAB8D4; padding: 10px 40px; display: flex; justify-content: space-between; gap: 10px; font-size: 9.5px; letter-spacing: .3px; }
+  .verify strong { color: #fff; }
 
   /* Actions */
-  .actions { margin: 30px auto 0; display: flex; justify-content: center; gap: 15px; }
-  .btn { padding: 12px 24px; border-radius: 10px; font: 600 13px 'Inter', sans-serif; text-decoration: none; cursor: pointer; transition: all 0.2s; border: none; }
-  .btn-primary { background: var(--navy); color: #fff; box-shadow: 0 4px 12px rgba(15,23,42,0.2); }
-  .btn-primary:hover { background: var(--navy-light); transform: translateY(-2px); }
+  .actions { margin: 26px auto 0; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+  .btn { padding: 12px 24px; border-radius: 10px; font: 600 13px 'Inter', sans-serif; text-decoration: none; cursor: pointer; border: none; }
+  .btn-primary { background: var(--navy); color: #fff; }
+  .btn-primary:hover { background: var(--navy-2); }
   .btn-secondary { background: #fff; color: var(--navy); border: 1px solid var(--line); }
-  .btn-secondary:hover { background: #F8FAFC; }
 
-  /* Print Settings */
+  /* Small screens: scroll the sheet sideways */
+  @media (max-width: 820px) {
+    body { padding: 12px 0; }
+    .sheet { width: 210mm; max-width: none; }
+    .page-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  }
+
   @page { size: A4 portrait; margin: 0; }
   @media print {
-    body { background: #fff; padding: 0; }
-    .sheet { box-shadow: none; border-radius: 0; width: 100%; max-width: 100%; margin: 0; }
+    body { background: #fff; padding: 0; font-size: 11px; }
+    .page-scroll { overflow: visible; }
+    .sheet { box-shadow: none; width: 100%; max-width: 100%; margin: 0; }
     .actions { display: none; }
+    tr { break-inside: avoid; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
 <body>
 
-<article class="sheet" id="sheet">
-  
-  <!-- Watermark -->
-  <div class="watermark" aria-hidden="true"><span>{{ strtoupper($studentName) }}</span></div>
+<div class="page-scroll">
+<article class="sheet">
 
   <!-- Header -->
   <header class="header">
-    <div class="header-left">
-      <img class="logo" src="https://i.imgur.com/hVYde0j.png" alt="Logo">
-      <div class="school-info">
-        <h1 class="display">God's Wisdom International School</h1>
-        <p>Behind UNIZIK Teaching Hospital, Ozubulu, Anambra State</p>
-      </div>
-    </div>
-    <div class="doc-type">
-      <h2 class="display">Report Card</h2>
-      <p>{{ $sheet->term }} Term &middot; {{ $sheet->session }}</p>
+    <img class="logo" src="https://i.imgur.com/hVYde0j.png" alt="School logo">
+    <div class="school">
+      <h1>God's Wisdom International Secondary School</h1>
+      <p>Behind UNIZIK Teaching Hospital, Ozubulu, Anambra State</p>
+      <p>Email: info@gwiss.edu.ng <span class="sep">|</span> Phone: +234 000 000 0000</p>
     </div>
   </header>
 
-  <!-- Student Banner -->
-  <section class="profile-banner">
-    <div class="avatar">
-      @if($photo) <img src="{{ $photo }}" alt="Photo"> @else {{ $initials }} @endif
-    </div>
-    <div class="student-details">
-      <h2 class="display">{{ Str::title($studentName) }}</h2>
-      <dl class="facts">
-        <div class="fact"><dt>Registration No</dt><dd>{{ $regNo ?: '—' }}</dd></div>
-        <div class="fact"><dt>Class</dt><dd>{{ $sheet->schoolClass->name ?? 'N/A' }}</dd></div>
-        <div class="fact"><dt>Gender</dt><dd>{{ ucfirst($gender) }}</dd></div>
-        <div class="fact"><dt>Age</dt><dd>{{ $age ?: '—' }}</dd></div>
-        <div class="fact"><dt>House</dt><dd>{{ $house ?: '—' }}</dd></div>
-        <div class="fact"><dt>Next Term</dt><dd>{{ $sheet->next_term_date ?? '—' }}</dd></div>
-        <div class="fact"><dt>Total Subjects</dt><dd>{{ $subjects->count() }}</dd></div>
-        <div class="fact"><dt>Class Size</dt><dd>{{ $classSize }} Students</dd></div>
-      </dl>
-    </div>
-  </section>
-
-  <!-- Stat Cards -->
-  <section class="stats-grid">
-    <div class="stat-card">
-      <span class="stat-label">Total Marks</span>
-      <span class="stat-value">{{ $sheet->total_marks }} <small>/ {{ $subjectCount * 100 }}</small></span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-label">Average Score</span>
-      <span class="stat-value">{{ number_format($sheet->avg_score, 1) }}<small>%</small></span>
-    </div>
-    <div class="stat-card highlight">
-      <span class="stat-label">Class Position</span>
-      <span class="stat-value">{{ $ordinal($position) }} <small>of {{ $classSize }}</small></span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-label">Overall Grade</span>
-      <span class="stat-value" style="color: {{ $overall['color'] }}">{{ $overall['grade'] }} <small>{{ $overall['remark'] }}</small></span>
-    </div>
-  </section>
-
-  <!-- Main Grid -->
-  <div class="content-grid">
-    
-    <!-- Left: Subjects Table -->
-    <div class="main-col">
-      <h3 class="section-title">Academic Performance</h3>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Subject</th>
-              @foreach($inputColumns as $col) <th>{{ $col->label }}</th> @endforeach
-              <th>Total</th>
-              <th>Grade</th>
-              <th>Remark</th>
-            </tr>
-          </thead>
-          <tbody>
-            @forelse($entries as $subject => $entry)
-              @php $g = $gradeOf($entry->total); @endphp
-              <tr>
-                <td>{{ Str::title($subject) }}</td>
-                @foreach($inputColumns as $col)
-                  <td>{{ $entry->scores[$col->key] ?? '-' }}</td>
-                @endforeach
-                <td style="font-weight: 700; color: var(--navy);">{{ $entry->total }}</td>
-                <td>
-                  <span class="grade-pill" style="background: {{ $g['bg'] }}; color: {{ $g['color'] }};">{{ $g['grade'] }}</span>
-                </td>
-                <td style="color: {{ $g['color'] }}; font-weight: 600;">{{ $g['remark'] }}</td>
-              </tr>
-            @empty
-              <tr><td colspan="{{ count($inputColumns) + 3 }}" style="text-align:center; padding: 20px;">No results recorded yet.</td></tr>
-            @endforelse
-          </tbody>
-        </table>
-      </div>
-      
-      @if($subjects->isNotEmpty())
-      <div style="margin-top: 15px; font-size: 10px; color: var(--muted); display: flex; gap: 20px;">
-        <span><strong style="color: var(--navy);">Passed:</strong> {{ $passed }} of {{ $subjects->count() }} subjects</span>
-        <span><strong style="color: var(--navy);">Strongest:</strong> {{ Str::title($bestSubject) }}</span>
-        <span><strong style="color: var(--navy);">Needs Attention:</strong> {{ Str::title($weakSubject) }}</span>
-      </div>
+  <!-- Student info -->
+  <section class="info">
+    <div class="photo">
+      @if($photo)
+        <img src="{{ $photo }}" alt="{{ $studentName }}" data-initials="{{ $initials }}"
+             onerror="this.remove(); this.parentNode.textContent=this.dataset.initials">
+      @else
+        {{ $initials }}
       @endif
     </div>
+    <dl class="facts">
+      <div class="fact wide"><dt>Full Name</dt><dd>{{ strtoupper($studentName) }}</dd></div>
+      <div class="fact"><dt>Registration No</dt><dd>{{ $regNo ?: '' }}</dd></div>
+      <div class="fact"><dt>Class</dt><dd>{{ $sheet->schoolClass->name ?? 'N/A' }}</dd></div>
+      <div class="fact"><dt>Term / Session</dt><dd>{{ $termLabel }}, {{ $sheet->session }}</dd></div>
+      <div class="fact"><dt>Gender</dt><dd>{{ ucfirst($gender) }}</dd></div>
+      <div class="fact"><dt>Age</dt><dd>{{ $age ?: '' }}</dd></div>
+      <div class="fact"><dt>House</dt><dd>{{ $house ?: '' }}</dd></div>
+      <div class="fact"><dt>Next Term Begins</dt><dd>{{ $sheet->next_term_date ?? '—' }}</dd></div>
+    </dl>
+  </section>
 
-    <!-- Right: Sidebar -->
-    <div class="sidebar">
-      
-      <!-- Attendance -->
-      <div>
-        <h3 class="section-title">Attendance</h3>
-        <div class="attendance-box">
-          <div class="att-item"><div class="val">{{ $opened ?: '—' }}</div><div class="key">Days Open</div></div>
-          <div class="att-item"><div class="val">{{ $present ?: '—' }}</div><div class="key">Present</div></div>
-          <div class="att-item"><div class="val">{{ $attPercent !== null ? $attPercent . '%' : '—' }}</div><div class="key">Rate</div></div>
-        </div>
-      </div>
+  <!-- Results -->
+  <section class="results">
+    <table>
+      <thead>
+        <tr>
+          <th>Subjects</th>
+          @foreach($inputColumns as $col) <th>{{ $col->label }}</th> @endforeach
+          <th>Total</th>
+          <th>Grade</th>
+          <th>Highest</th>
+          <th>Lowest</th>
+          <th>Average</th>
+          <th>Remark</th>
+        </tr>
+      </thead>
+      <tbody>
+        @forelse($entries as $subject => $entry)
+          @php
+            $ok    = (float) $entry->total >= $passMark;
+            $stats = $classStats[$subject] ?? null;
+          @endphp
+          <tr>
+            <td>{{ $subject }}</td>
+            @foreach($inputColumns as $col)
+              <td>{{ $entry->scores[$col->key] ?? '-' }}</td>
+            @endforeach
+            <td class="total">{{ $entry->total }}</td>
+            <td class="{{ $ok ? 'pass' : 'fail' }}">{{ $gradeOf($entry->total) }}</td>
+            <td>{{ $stats ? rtrim(rtrim(number_format($stats['highest'], 1), '0'), '.') : '-' }}</td>
+            <td>{{ $stats ? rtrim(rtrim(number_format($stats['lowest'], 1), '0'), '.') : '-' }}</td>
+            <td>{{ $stats ? number_format($stats['average'], 1) : '-' }}</td>
+            <td class="{{ $ok ? 'pass' : 'fail' }}">{{ $remarkOf($entry->total) }}</td>
+          </tr>
+        @empty
+          <tr><td colspan="{{ count($inputColumns) + 7 }}" style="text-align:center; padding:24px;">No results recorded yet.</td></tr>
+        @endforelse
+      </tbody>
+    </table>
+  </section>
 
-      <!-- Behaviour -->
-      <div>
-        <h3 class="section-title">Behaviour</h3>
-        @foreach($ratingRows as $name => $source)
-          @php $r = (int) ($source[$name] ?? 0); @endphp
-          <div class="rating-row">
-            <span>{{ $name }}</span>
-            <span class="dots">
-              @for($d = 1; $d <= 5; $d++)<i class="{{ $d <= $r ? 'on' : '' }}"></i>@endfor
-            </span>
-          </div>
-        @endforeach
-      </div>
+  <!-- Summary -->
+  <section class="summary">
+    <div class="sum-item"><div class="k">Total Marks</div><div class="v">{{ $sheet->total_marks }}</div></div>
+    <div class="sum-item"><div class="k">Average Score</div><div class="v">{{ number_format($sheet->avg_score, 1) }}%</div></div>
+    <div class="sum-item"><div class="k">Position in Class</div><div class="v">{{ $ordinal($position) }} <small>of {{ $classSize }}</small></div></div>
+  </section>
 
-      <!-- Comments -->
-      <div>
-        <h3 class="section-title">Remarks</h3>
-        <div class="comments-box">
-          <div class="comment">
-            <h4>Class Teacher</h4>
-            <p>"{{ $teacherComment ?: 'No comment.' }}"</p>
-          </div>
-          <div class="comment" style="border-left-color: var(--navy);">
-            <h4>Principal</h4>
-            <p>"{{ $principalComment ?: 'No comment.' }}"</p>
-          </div>
-        </div>
-      </div>
-
+  <!-- Comments -->
+  <section class="comments">
+    <div class="comment">
+      <h4>Class Teacher's Comment</h4>
+      <p>{{ $teacherComment ?: 'No comment.' }}</p>
     </div>
+    <div class="comment principal">
+      <h4>Principal's Comment</h4>
+      <p>{{ $principalComment ?: 'No comment.' }}</p>
+    </div>
+  </section>
+
+  <!-- Grade key -->
+  <div class="key">
+    @foreach($gradeKey as [$g, $range, $remark])
+      <span><b>{{ $g }}</b> {{ $range }} · {{ $remark }}</span>
+    @endforeach
+    <span>Pass mark: <b>{{ $passMark }}</b></span>
   </div>
 
-  <!-- Footer Signatures -->
+  <!-- Signatures -->
   <footer class="footer">
-    <div class="signature">
-      <div class="line"></div>
-      <div class="title">Class Teacher</div>
-    </div>
+    <div class="signature"><div class="line"></div><div class="title">Class Teacher</div></div>
     <div class="stamp">School<br>Stamp</div>
-    <div class="signature">
-      <div class="line"></div>
-      <div class="title">Principal</div>
-    </div>
+    <div class="signature"><div class="line"></div><div class="title">Principal</div></div>
   </footer>
 
-  <!-- Verify Bar -->
-  <div class="verify-bar">
+  <div class="verify">
     <span>Verification Code: <strong>{{ $verifyCode }}</strong></span>
     <span>Generated on {{ now()->format('j M Y') }} &middot; Valid only with school stamp</span>
   </div>
 
 </article>
+</div>
 
-<!-- Action Buttons -->
 <div class="actions">
   <button type="button" onclick="window.print()" class="btn btn-primary">Print / Save PDF</button>
-  <a href="{{ url()->previous() }}" class="btn btn-secondary">Go Back</a>
+  <a href="{{ $backUrl }}" class="btn btn-secondary">Go Back</a>
 </div>
 
 </body>

@@ -2,9 +2,9 @@
 
 namespace App\Imports;
 
+use App\Imports\Concerns\ResolvesResultData;
 use App\Models\ResultColumn;
 use App\Models\ResultEntry;
-use App\Models\ResultSheet;
 use App\Models\Student;
 use App\Models\Subject;
 use Illuminate\Support\Collection;
@@ -14,6 +14,8 @@ use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
 class ResultsImport implements ToCollection, WithHeadingRow, SkipsEmptyRows
 {
+    use ResolvesResultData;
+
     private int $classId;
     private int $subjectId;
     private string $term;
@@ -49,22 +51,9 @@ class ResultsImport implements ToCollection, WithHeadingRow, SkipsEmptyRows
         $subjectName = $subject ? $subject->name : 'Unknown Subject';
 
         $dbColumns = ResultColumn::ordered()->get();
+        $headings  = array_keys($rows->first()->toArray());
 
-        // Map DB column keys -> actual Excel heading keys.
-        $headings = array_keys($rows->first()->toArray());
-
-        $columnMap = [];
-        foreach ($dbColumns as $col) {
-            $targetHeading = strtolower(trim(preg_replace('/[^a-z0-9]+/', '_', $col->label), '_'));
-            $rawKey        = strtolower(trim($col->key));
-
-            foreach ($headings as $heading) {
-                if ($heading === $targetHeading || $heading === $rawKey) {
-                    $columnMap[$col->key] = $heading;
-                    break;
-                }
-            }
-        }
+        [$columnMap, $missing] = $this->buildColumnMap($dbColumns, $headings);
 
         if ($columnMap === []) {
             $this->errors[] = 'No score columns matched the template. '
@@ -73,18 +62,21 @@ class ResultsImport implements ToCollection, WithHeadingRow, SkipsEmptyRows
             return;
         }
 
+        // Tell the user about any column that was not found instead of silently blanking it.
+        foreach ($missing as $label) {
+            $this->errors[] = "Column '{$label}' was not found in the uploaded file, so it was not imported "
+                . '(existing values were kept). Headings found: ' . implode(', ', $headings);
+        }
+
         foreach ($rows as $index => $row) {
             $excelRowNum = $index + 2;
 
             $admNo = trim((string) ($row['adm_no'] ?? ''));
             $name  = trim((string) ($row['full_name'] ?? ''));
 
-            // Ignore empty rows.
             if ($admNo === '' && $name === '') {
                 continue;
             }
-
-            // Ignore footer legend rows.
             if (str_contains(strtoupper($admNo), 'TMA =') || strlen($admNo) > 30) {
                 continue;
             }
@@ -97,24 +89,20 @@ class ResultsImport implements ToCollection, WithHeadingRow, SkipsEmptyRows
                 continue;
             }
 
-            $scores    = [];
-            $hasScores = false;
+            // Scores that are actually present in the file.
+            $fileScores = [];
+            $hasScores  = false;
 
             foreach ($dbColumns as $col) {
-                $key = $col->key;
-
-                if (! isset($columnMap[$key])) {
-                    $scores[$key] = null;
+                if (! isset($columnMap[$col->key])) {
                     continue;
                 }
 
-                $raw = $row[$columnMap[$key]] ?? null;
+                $value = $this->parseScore($row[$columnMap[$col->key]] ?? null, (string) $col->label, $excelRowNum, $name);
+                $fileScores[$col->key] = $value;
 
-                if ($raw === null || $raw === '') {
-                    $scores[$key] = null;
-                } else {
-                    $scores[$key] = (float) $raw;
-                    $hasScores    = true;
+                if ($value !== null) {
+                    $hasScores = true;
                 }
             }
 
@@ -122,63 +110,47 @@ class ResultsImport implements ToCollection, WithHeadingRow, SkipsEmptyRows
                 continue;
             }
 
-            $total = array_sum(array_filter($scores, fn ($v) => $v !== null));
-
-            // Resolve the FK column name once. Staff import uses
-            // $student->user_id and works; keep that — but fall back to
-            // $student->id if user_id is null so we never write a null FK.
             $studentFk = $student->user_id ?? $student->id;
 
             if (! $studentFk) {
                 $this->skippedCount++;
-                $this->errors[] = "Row {$excelRowNum}: Student '{$name}' has no user_id/id — cannot create result sheet.";
+                $this->errors[] = "Row {$excelRowNum}: Student '{$name}' has no user_id/id; cannot create result sheet.";
                 continue;
             }
 
-            $sheet = ResultSheet::firstOrCreate(
-                [
-                    'student_id'      => $studentFk,
-                    'school_class_id' => $this->classId,
-                    'term'            => $this->term,
-                    'session'         => $this->session,
-                ],
-                $this->nextTermDate
-                    ? ['next_term_date' => $this->nextTermDate]
-                    : []
-            );
+            try {
+                $sheet = $this->findOrCreateSheet($studentFk, $this->nextTermDate);
+                $this->alignSheetClass($sheet, $excelRowNum, $name);
 
-            // If the sheet existed but a new next_term_date was supplied,
-            // update it so all sheets reflect the latest date.
-            if ($this->nextTermDate && $sheet->next_term_date !== $this->nextTermDate) {
-                $sheet->update(['next_term_date' => $this->nextTermDate]);
-            }
+                $existing = ResultEntry::where('result_sheet_id', $sheet->id)
+                    ->where('subject', $subjectName)
+                    ->first();
 
-            if (! $sheet->id) {
+                // Columns missing from the file keep whatever was saved before.
+                $old    = $this->oldScores($existing);
+                $scores = [];
+                foreach ($dbColumns as $col) {
+                    $scores[$col->key] = array_key_exists($col->key, $fileScores)
+                        ? $fileScores[$col->key]
+                        : ($old[$col->key] ?? null);
+                }
+
+                $total = array_sum(array_filter($scores, fn ($v) => $v !== null));
+
+                ResultEntry::updateOrCreate(
+                    ['result_sheet_id' => $sheet->id, 'subject' => $subjectName],
+                    ['scores' => $scores, 'total' => $total]
+                );
+
+                if ($existing) {
+                    $this->overwrittenCount++;
+                }
+                $this->entriesCount++;
+            } catch (\Throwable $e) {
+                // One bad row must not stop the whole import.
                 $this->skippedCount++;
-                $this->errors[] = "Row {$excelRowNum}: Could not create result sheet for student '{$name}'.";
-                continue;
+                $this->errors[] = "Row {$excelRowNum}: Could not save {$subjectName} for '{$name}': " . $e->getMessage();
             }
-
-            $existed = ResultEntry::where('result_sheet_id', $sheet->id)
-                ->where('subject', $subjectName)
-                ->exists();
-
-            ResultEntry::updateOrCreate(
-                [
-                    'result_sheet_id' => $sheet->id,
-                    'subject'         => $subjectName,
-                ],
-                [
-                    'scores' => $scores,
-                    'total'  => $total,
-                ]
-            );
-
-            if ($existed) {
-                $this->overwrittenCount++;
-            }
-
-            $this->entriesCount++;
         }
     }
 

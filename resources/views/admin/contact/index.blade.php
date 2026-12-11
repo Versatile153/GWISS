@@ -62,12 +62,12 @@
     </select>
     <button class="cm-btn cm-btn--primary" type="submit">Filter</button>
     @if ($filters['q'] || $filters['dept'] || $filters['status'])
-      <a class="cm-btn" href="{{ route('admin.contact-messages.index') }}">Reset</a>
+      <a class="cm-btn" href="{{ route('portal.admin.contact-messages.index') }}">Reset</a>
     @endif
   </form>
 
   @if ($unreadCount)
-    <form method="POST" action="{{ route('admin.contact-messages.mark-all-read') }}" style="margin-bottom:14px">
+    <form method="POST" action="{{ route('portal.admin.contact-messages.mark-all-read') }}" style="margin-bottom:14px">
       @csrf
       <button class="cm-btn" type="submit">Mark all as read</button>
     </form>
@@ -88,19 +88,19 @@
                   <div class="cm-snip">{{ $m->email }}@if($m->phone) · {{ $m->phone }}@endif</div>
                 </td>
                 <td>
-                  <a class="cm-subject" href="{{ route('admin.contact-messages.show', $m) }}">{{ $m->subject }}</a>
+                  <a class="cm-subject" href="{{ route('portal.admin.contact-messages.show', $m) }}">{{ $m->subject }}</a>
                   <div class="cm-snip">{{ \Illuminate\Support\Str::limit($m->message, 80) }}</div>
                 </td>
                 <td><span class="cm-pill">{{ $m->department_label }}</span></td>
                 <td title="{{ $m->created_at->format('d M Y, g:i A') }}">{{ $m->created_at->diffForHumans() }}</td>
                 <td>
                   <div class="cm-actions">
-                    <a class="cm-btn" href="{{ route('admin.contact-messages.show', $m) }}">View</a>
-                    <form method="POST" action="{{ route('admin.contact-messages.toggle-read', $m) }}">
+                    <a class="cm-btn" href="{{ route('portal.admin.contact-messages.show', $m) }}">View</a>
+                    <form method="POST" action="{{ route('portal.admin.contact-messages.toggle-read', $m) }}">
                       @csrf @method('PATCH')
                       <button class="cm-btn" type="submit">{{ $m->is_read ? 'Mark unread' : 'Mark read' }}</button>
                     </form>
-                    <form method="POST" action="{{ route('admin.contact-messages.destroy', $m) }}" class="js-delete">
+                    <form method="POST" action="{{ route('portal.admin.contact-messages.destroy', $m) }}" class="js-delete">
                       @csrf @method('DELETE')
                       <button class="cm-btn cm-btn--danger" type="submit">Delete</button>
                     </form>

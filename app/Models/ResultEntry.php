@@ -2,10 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasComputedResult;
 use Illuminate\Database\Eloquent\Model;
 
 class ResultEntry extends Model
 {
+    // grade, remark, position and position_label are worked out from the total
+    // using App\Support\ResultGrading, so they always follow the school's grading scale.
+    use HasComputedResult;
+
     protected $fillable = [
         'result_sheet_id',
         'subject',

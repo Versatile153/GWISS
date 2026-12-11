@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\ResultTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Imports\ResultsImport;
 use App\Models\ResultEntry;
 use App\Models\SchoolClass;
 use App\Models\Subject;
-use App\Support\ResultsTemplateBuilder;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
@@ -57,7 +57,7 @@ class ResultImportController extends Controller
             );
 
             // NO DB::beginTransaction() HERE!
-            // This is what was causing the silent failure. 
+            // This is what was causing the silent failure.
             Excel::import($import, $request->file('file'));
 
             $s = $import->summary();
@@ -65,7 +65,7 @@ class ResultImportController extends Controller
             // Verify data actually saved to the database
             $subject = Subject::find($data['subject_id']);
             $persisted = 0;
-            
+
             if ($subject) {
                 $persisted = ResultEntry::where('subject', $subject->name)
                     ->whereHas('sheet', function ($q) use ($data) {
@@ -106,20 +106,22 @@ class ResultImportController extends Controller
         }
     }
 
+    /**
+     * Download the score template: ADM NO, FULL NAME, then one column per score
+     * (CAT 1, CAT 2, EXAM). Total, grade and position are filled in by the system.
+     */
     public function downloadTemplate(Request $request)
     {
         $classId = $request->integer('class_id');
         $term    = $this->normaliseTerm($request->input('term'));
-        $session = $request->input('session');
+        $session = (string) $request->input('session');
 
-        $schoolClass = $classId
-            ? SchoolClass::find($classId)
-            : null;
+        $schoolClass = $classId ? SchoolClass::find($classId) : null;
+        $subject     = $request->filled('subject_id') ? Subject::find($request->integer('subject_id')) : null;
 
-        return ResultsTemplateBuilder::downloadForClass(
-            $schoolClass,
-            $term,
-            $session
+        return Excel::download(
+            new ResultTemplateExport($schoolClass?->id, $term, $session),
+            ResultTemplateExport::fileName($schoolClass, $term, $session, $subject?->name)
         );
     }
 

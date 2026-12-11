@@ -3,43 +3,182 @@
 namespace App\Http\Controllers;
 
 use App\Models\Conversation;
-use App\Models\Message;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class MessageController extends Controller
 {
-    private const MIMES = 'jpg,jpeg,png,pdf,doc,docx,xls,xlsx,ppt,pptx,txt';
+    /* ============================================================
+     |  LAYOUT RESOLUTION
+     |  ------------------------------------------------------------------
+     |  Every role gets its own chrome. Never fall back to the
+     |  super-admin layout — that was the original bug.
+     * ============================================================ */
 
-    private function layout(): string
+    protected function layout(): string
     {
-        return config('messaging.layouts.' . auth()->user()->messagingRole(), config('messaging.default_layout', 'layouts.dashboard'));
+        if (auth('super_admin')->check()) {
+            return 'superadmin.layouts.app';
+        }
+
+        $user = auth()->user();
+        if (! $user) {
+            return 'layouts.app';
+        }
+
+        return match ($this->roleOf($user)) {
+            'super_admin' => 'superadmin.layouts.app',
+            'admin'       => 'layouts.admin',
+            'staff'       => 'layouts.dashboard',
+            'parent'      => 'layouts.parent',
+            'student'     => 'layouts.student',
+            default       => 'layouts.app',
+        };
     }
 
     /**
-     * Audience => roles it covers (null = everyone you are allowed to message).
-     * Adjust role names to match your users table / messagingRole() values.
-     * Put this in config/messaging.php as 'groups' if you prefer.
+     * Detect a user's role regardless of how the app stores it.
+     * Order of precedence:
+     *   1. super_admin guard
+     *   2. spatie-style hasRole()
+     *   3. plain $user->role column
+     *   4. getDashboardRoute() helper (same one /dashboard uses)
      */
-    private function groups(): array
+    protected function roleOf(?User $user = null): ?string
     {
-        return config('messaging.groups', [
-            'all'      => ['label' => 'All users',    'roles' => null],
-            'staff'    => ['label' => 'All staff',    'roles' => ['staff']],
-            'admins'   => ['label' => 'All admins',   'roles' => ['admin', 'super_admin']],
-            'students' => ['label' => 'All students', 'roles' => ['student']],
-            'parents'  => ['label' => 'All parents',  'roles' => ['parent']],
-        ]);
+        $user = $user ?? auth()->user();
+        if (! $user) {
+            return null;
+        }
+
+        if (auth('super_admin')->check()) {
+            return 'super_admin';
+        }
+
+        if (method_exists($user, 'hasRole')) {
+            foreach (['super_admin', 'admin', 'staff', 'parent', 'student'] as $r) {
+                try {
+                    if ($user->hasRole($r)) {
+                        return $r;
+                    }
+                } catch (\Throwable $e) {
+                    // hasRole() may require a role object in some setups — skip.
+                    break;
+                }
+            }
+        }
+
+        if (! empty($user->role) && is_string($user->role)) {
+            return $user->role;
+        }
+
+        if (method_exists($user, 'getDashboardRoute')) {
+            return match ($user->getDashboardRoute()) {
+                'superadmin.dashboard'     => 'super_admin',
+                'portal.admin.dashboard'   => 'admin',
+                'portal.staff.dashboard'   => 'staff',
+                'portal.parent.dashboard'  => 'parent',
+                'portal.student.dashboard' => 'student',
+                default                    => null,
+            };
+        }
+
+        return null;
     }
 
-    /** Who may use the broadcast options (everyone can still pick specific people). */
-    private function canBroadcast(User $me): bool
+    /* ============================================================
+     |  AUDIENCE / RECIPIENT RESOLUTION
+     * ============================================================ */
+
+    /**
+     * Groups shown in the "Send to" dropdown on the compose form.
+     * Keys become option values; label is rendered verbatim.
+     */
+    protected function audienceGroups(): array
     {
-        return $me->isAdmin()
-            || in_array($me->messagingRole(), config('messaging.broadcast_roles', ['admin', 'super_admin']), true);
+        $role = $this->roleOf();
+
+        $groups = [
+            'all_admins' => ['label' => 'All administrators'],
+        ];
+
+        if (in_array($role, ['super_admin', 'admin', 'staff'], true)) {
+            $groups['all_staff']    = ['label' => 'All staff'];
+            $groups['all_students'] = ['label' => 'All students'];
+            $groups['all_parents']  = ['label' => 'All parents'];
+        }
+
+        if ($role === 'student') {
+            $groups['all_students'] = ['label' => 'All students'];
+        }
+
+        if ($role === 'parent') {
+            $groups['all_staff'] = ['label' => 'All staff'];
+        }
+
+        return $groups;
     }
+
+    /**
+     * Convert an audience key (or explicit IDs) into a sanitised
+     * array of recipient user IDs, excluding the current user.
+     */
+    protected function recipientIdsForAudience(string $audience, array $explicitIds = []): array
+    {
+        $me = auth()->id();
+
+        if ($audience === 'selected') {
+            return collect($explicitIds)
+                ->map(fn ($id) => (int) $id)
+                ->filter(fn ($id) => $id > 0 && $id !== $me)
+                ->unique()
+                ->values()
+                ->all();
+        }
+
+        $roleMap = [
+            'all_admins'   => 'admin',
+            'all_staff'    => 'staff',
+            'all_students' => 'student',
+            'all_parents'  => 'parent',
+        ];
+
+        if (! isset($roleMap[$audience])) {
+            return [];
+        }
+
+        $role  = $roleMap[$audience];
+        $query = User::query()->where('id', '!=', $me);
+
+        // Try spatie-style roles() relation first.
+        if (method_exists(User::class, 'roles')) {
+            try {
+                return $query
+                    ->whereHas('roles', fn ($q) => $q->where('name', $role))
+                    ->pluck('id')
+                    ->all();
+            } catch (\Throwable $e) {
+                // fall through to plain column
+            }
+        }
+
+        // Fall back to a plain `role` column.
+        try {
+            return $query->where('role', $role)->pluck('id')->all();
+        } catch (\Throwable $e) {
+            Log::warning('MessageController: could not resolve audience', [
+                'audience' => $audience,
+                'error'    => $e->getMessage(),
+            ]);
+            return [];
+        }
+    }
+
+    /* ============================================================
+     |  INBOX
+     * ============================================================ */
 
     public function index()
     {
@@ -57,172 +196,274 @@ class MessageController extends Controller
         ]);
     }
 
+    /* ============================================================
+     |  COMPOSE
+     * ============================================================ */
+
     public function create(Request $request)
     {
         $me = auth()->user();
 
-        $selected = $request->filled('to')
-            ? $me->allowedRecipients()->with(['staff', 'student'])->find($request->integer('to'))
-            : null;
+        // Optional ?to=USER_ID — pre-pick that recipient.
+        $selected = null;
+        if ($toId = (int) $request->query('to')) {
+            $selected = User::query()
+                ->where('id', $toId)
+                ->where('id', '!=', $me->id)
+                ->first();
+        }
 
         return view('messages.create', [
-            'layout'      => $this->layout(),
-            'selected'    => $selected,
-            'groups'      => $this->canBroadcast($me) ? $this->groups() : [],
+            'layout'   => $this->layout(),
+            'groups'   => $this->audienceGroups(),   // ← was missing
+            'selected' => $selected,                  // ← was missing
         ]);
     }
 
-    /** Powers the dropdown. Empty q returns the first page so it can open on focus. */
-    public function recipients(Request $request)
-    {
-        $q = trim((string) $request->query('q', ''));
+    /**
+     * JSON recipient search for the compose autocomplete.
+     * Returns [{id, name, label}, ...].
+     */
+   /* ============================================================
+ | Recipient search — bullet-proofed
+ * ==========================================================*/
+public function recipients(Request $request)
+{
+    $me    = auth()->user();
+    $q     = trim((string) $request->query('q', ''));
+    $roles = $this->visibleRolesFor($me);
 
-        $users = auth()->user()->allowedRecipients()
-            ->with(['staff', 'student'])
-            ->when($q !== '', fn ($query) => $query->where('name', 'like', "%{$q}%"))
-            ->whereKeyNot(auth()->id())
-            ->orderBy('name')
-            ->limit(25)
-            ->get();
+    // 1) Try the filtered query.
+    $users = $this->recipientQuery($me, $q)
+        ->when(true, function ($query) use ($roles) {
+            $hasColumn   = \Schema::hasColumn('users', 'role');
+            $hasRelation = method_exists(\App\Models\User::class, 'roles');
 
-        return response()->json($users->map(fn (User $u) => [
+            if ($hasColumn && $hasRelation) {
+                // Accept users whose role column matches OR whose spatie role matches
+                // OR who have no roles assigned at all (imported students/parents).
+                $query->where(function ($w) use ($roles) {
+                    $w->whereIn('role', $roles)
+                      ->orWhereHas('roles', fn ($r) => $r->whereIn('name', $roles))
+                      ->orWhereDoesntHave('roles');
+                });
+            } elseif ($hasColumn) {
+                $query->whereIn('role', $roles);
+            } elseif ($hasRelation) {
+                $query->where(function ($w) use ($roles) {
+                    $w->whereHas('roles', fn ($r) => $r->whereIn('name', $roles))
+                      ->orWhereDoesntHave('roles');
+                });
+            }
+            // Neither exists — leave unfiltered, show everyone.
+        })
+        ->orderBy('name')
+        ->limit(50)
+        ->get();
+
+    // 2) If the filter excluded everything, fall back to unfiltered.
+    if ($users->isEmpty()) {
+        $users = $this->recipientQuery($me, $q)->orderBy('name')->limit(50)->get();
+
+        if ($users->isNotEmpty()) {
+            Log::warning('MessageController::recipients fell back to unfiltered', [
+                'user_id'  => $me->id,
+                'role'     => $this->roleOf($me),
+                'returned' => $users->count(),
+                'q'        => $q,
+            ]);
+        }
+    }
+
+    // 3) If STILL empty, log why — one line tells you the whole story.
+    if ($users->isEmpty()) {
+        Log::warning('MessageController::recipients returned 0 rows', [
+            'user_id'          => $me->id,
+            'role'             => $this->roleOf($me),
+            'q'                => $q,
+            'total_users'      => \App\Models\User::count(),
+            'has_role_column'  => \Schema::hasColumn('users', 'role'),
+            'has_roles_relation'=> method_exists(\App\Models\User::class, 'roles'),
+            'student_count'    => \Schema::hasColumn('users', 'role')
+                ? \App\Models\User::where('role', 'student')->count()
+                : null,
+        ]);
+    }
+
+    return response()->json(
+        $users->map(fn ($u) => [
             'id'    => $u->id,
             'name'  => $u->name,
-            'label' => $u->messagingLabel(),
-        ]));
+            'label' => $this->labelFor($u),
+        ])->values()
+    );
+}
+
+/* ============================================================
+ | Helpers
+ * ==========================================================*/
+
+protected function recipientQuery($me, string $q)
+{
+    $query = \App\Models\User::query()
+        ->withoutGlobalScopes()            // don't let a scope hide students
+        ->where('id', '!=', $me->id);
+
+    if ($q !== '') {
+        $query->where(function ($w) use ($q) {
+            $w->where('name', 'like', "%{$q}%")
+              ->orWhere('email', 'like', "%{$q}%");
+        });
     }
+
+    return $query;
+}
+
+protected function visibleRolesFor($me): array
+{
+    return match ($this->roleOf($me)) {
+        'super_admin' => ['super_admin', 'admin', 'staff', 'student', 'parent'],
+        'admin'       => ['admin', 'staff', 'student', 'parent'],
+        'staff'       => ['admin', 'staff', 'student', 'parent'],
+        'parent'      => ['admin', 'staff'],
+        'student'     => ['admin', 'staff', 'student'],
+        default       => ['admin', 'staff'],
+    };
+}
+
+protected function labelFor($u): string
+{
+    if (method_exists($u, 'messagingLabel')) {
+        try { return $u->messagingLabel(); } catch (\Throwable $e) {}
+    }
+    if (! empty($u->role) && is_string($u->role)) {
+        return ucfirst($u->role);
+    }
+    if (method_exists($u, 'getRoleNames')) {
+        try { return ucfirst($u->getRoleNames()->first() ?? 'User'); } catch (\Throwable $e) {}
+    }
+    return 'User';
+}
+
+    /* ============================================================
+     |  STORE (create conversation + first message)
+     * ============================================================ */
 
     public function store(Request $request)
     {
         $me = auth()->user();
-        $groups = $this->groups();
 
         $data = $request->validate([
-            'audience'        => ['required', Rule::in(array_merge(['selected'], array_keys($groups)))],
-            'recipient_ids'   => ['required_if:audience,selected', 'array', 'max:200'],
-            'recipient_ids.*' => ['integer'],
+            'audience'        => ['required', 'string'],
+            'recipient_ids'   => ['array'],
+            'recipient_ids.*' => ['integer', 'exists:users,id'],
             'subject'         => ['nullable', 'string', 'max:150'],
             'body'            => ['required', 'string', 'max:5000'],
-            'attachment'      => ['nullable', 'file', 'max:' . config('messaging.max_attachment_kb'), 'mimes:' . self::MIMES],
+            'attachment'      => ['nullable', 'file', 'max:5120'], // 5 MB
         ]);
 
-        if ($data['audience'] !== 'selected') {
-            abort_unless($this->canBroadcast($me), 403);
+        $recipientIds = $this->recipientIdsForAudience(
+            $data['audience'],
+            $data['recipient_ids'] ?? []
+        );
+
+        if (empty($recipientIds)) {
+            return back()
+                ->withInput()
+                ->withErrors(['recipient_ids' => 'Pick at least one recipient.']);
         }
 
-        // Every path goes through allowedRecipients() so the role permission matrix is always enforced.
-        if ($data['audience'] === 'selected') {
-            $ids = array_values(array_unique($data['recipient_ids']));
-            $recipients = $me->allowedRecipients()->whereKey($ids)->get();
-            abort_if($recipients->count() !== count($ids), 403, 'One or more recipients are not allowed.');
-        } else {
-            $roles = $groups[$data['audience']]['roles'];
-            $recipients = ($roles ? $me->allowedRecipients($roles) : $me->allowedRecipients())->get();
-        }
-
-        $recipients = $recipients->where('id', '!=', $me->id)->values();
-
-        if ($recipients->isEmpty()) {
-            return back()->withInput()->withErrors(['recipient_ids' => 'No recipients found for that selection.']);
-        }
-
-        $max = config('messaging.max_broadcast', 500);
-        if ($recipients->count() > $max) {
-            return back()->withInput()->withErrors(['recipient_ids' => "Too many recipients (max {$max})."]);
-        }
-
-        // Store the attachment once and share it across all messages.
-        [$path, $name] = $this->storeAttachment($request);
-
-        $last = null;
-        DB::transaction(function () use ($recipients, $me, $data, $request, $path, $name, &$last) {
-            foreach ($recipients as $to) {
-                // Each recipient gets their own private 1:1 thread.
-                $conversation = Conversation::between($me->id, $to->id);
-                if (! $conversation) {
-                    $conversation = Conversation::create(['subject' => $data['subject'] ?? null]);
-                    $conversation->participants()->attach([$me->id, $to->id]);
-                }
-                $this->addMessage($conversation, $me, $request->input('body'), $path, $name);
-                $last = $conversation;
-            }
-        });
-
-        if ($recipients->count() === 1) {
-            return redirect()->route('messages.show', $last)->with('status', 'Message sent.');
-        }
-
-        return redirect()->route('messages.index')
-            ->with('status', "Message sent to {$recipients->count()} people.");
-    }
-
-    public function show(Conversation $conversation)
-    {
-        $me = auth()->user();
-        $this->authorizeParticipant($conversation, $me);
-
-        $conversation->load('participants.staff', 'participants.student');
-        $conversation->participants()->updateExistingPivot($me->id, ['last_read_at' => now()]);
-
-        $messages = $conversation->messages()->with('sender')
-            ->latest()->take(150)->get()->reverse()->values();
-
-        return view('messages.show', [
-            'layout'       => $this->layout(),
-            'conversation' => $conversation,
-            'other'        => $conversation->otherParticipant($me),
-            'messages'     => $messages,
+        // Create the conversation. If your table has additional
+        // NOT NULL columns (e.g. created_by), add them below.
+        $conversation = Conversation::create([
+            'subject'         => $data['subject'] ?: null,
+            'last_message_at' => now(),
         ]);
+
+        // Attach all participants including the sender.
+        $conversation->participants()->sync(
+            array_values(array_unique(array_merge([$me->id], $recipientIds)))
+        );
+
+        // First message.
+        $message = $conversation->messages()->create([
+            'sender_id' => $me->id,
+            'body'      => $data['body'],
+        ]);
+
+        // Optional attachment.
+        if ($request->hasFile('attachment')) {
+            $path = $request->file('attachment')
+                ->store('messages/attachments', 'public');
+            $message->forceFill(['attachment_path' => $path])->save();
+        }
+
+        return redirect()
+            ->route('messages.show', $conversation)
+            ->with('status', 'Message sent.');
     }
+
+    /* ============================================================
+     |  THREAD
+     * ============================================================ */
+public function show(Conversation $conversation)
+{
+    $this->authorizeParticipant($conversation);
+
+    $conversation->load(['participants', 'messages.sender']);
+
+    // Mark the thread read (per-user, see below).
+    if (method_exists($conversation, 'markReadFor')) {
+        $conversation->markReadFor(auth()->id());
+    }
+
+    $meId     = auth()->id();
+    $messages = $conversation->messages->sortBy('created_at')->values();
+
+    // For a one-to-one chat, $other is the other person.
+    // For a group conversation (3+ participants), it stays null and
+    // the view falls back to the subject.
+    $other = null;
+    if ($conversation->participants->count() === 2) {
+        $other = $conversation->participants->firstWhere('id', '!=', $meId);
+    }
+
+    return view('messages.show', [
+        'layout'       => $this->layout(),
+        'conversation' => $conversation,
+        'messages'     => $messages,
+        'other'        => $other,
+    ]);
+}
 
     public function reply(Request $request, Conversation $conversation)
     {
-        $me = auth()->user();
-        $this->authorizeParticipant($conversation, $me);
+        $this->authorizeParticipant($conversation);
 
-        $request->validate([
-            'body'       => ['required', 'string', 'max:5000'],
-            'attachment' => ['nullable', 'file', 'max:' . config('messaging.max_attachment_kb'), 'mimes:' . self::MIMES],
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:5000'],
         ]);
 
-        [$path, $name] = $this->storeAttachment($request);
-        $this->addMessage($conversation, $me, $request->input('body'), $path, $name);
+        $conversation->messages()->create([
+            'sender_id' => auth()->id(),
+            'body'      => $data['body'],
+        ]);
+
+        $conversation->forceFill(['last_message_at' => now()])->save();
 
         return redirect()->route('messages.show', $conversation);
     }
 
-    private function authorizeParticipant(Conversation $conversation, User $me): void
+    /* ============================================================
+     |  GUARD
+     * ============================================================ */
+
+    protected function authorizeParticipant(Conversation $conversation): void
     {
-        abort_unless(
-            $conversation->participants()->where('users.id', $me->id)->exists(),
-            403
-        );
-    }
+        $isParticipant = $conversation->participants()
+            ->where('users.id', auth()->id())
+            ->exists();
 
-    private function storeAttachment(Request $request): array
-    {
-        if (! $request->hasFile('attachment')) {
-            return [null, null];
-        }
-        $file = $request->file('attachment');
-
-        return [$file->store('messages', 'public'), $file->getClientOriginalName()];
-    }
-
-    private function addMessage(Conversation $conversation, User $me, string $body, ?string $path, ?string $name): Message
-    {
-        return DB::transaction(function () use ($conversation, $me, $body, $path, $name) {
-            $message = $conversation->messages()->create([
-                'sender_id'       => $me->id,
-                'body'            => $body,
-                'attachment_path' => $path,
-                'attachment_name' => $name,
-            ]);
-
-            $conversation->update(['last_message_at' => $message->created_at]);
-            $conversation->participants()->updateExistingPivot($me->id, ['last_read_at' => now()]);
-
-            return $message;
-        });
+        abort_unless($isParticipant, 403, 'You are not a participant in this conversation.');
     }
 }
