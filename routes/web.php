@@ -726,6 +726,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('portal/admin')->name('portal.
     Route::get('promotions/history', [PromotionController::class, 'history'])->name('promotions.history');
 });
 
+
+
+Route::middleware('auth')->group(function () {
+    Route::view('/portal/student/fee-structure', 'portal.student.fee-structure')->name('student.fee-structure');
+    Route::view('/portal/student/tuckshop', 'portal.student.tuckshop')->name('student.tuckshop');
+});
 /*
 |--------------------------------------------------------------------------
 | QUICK ACTIONS (dashboard widgets)

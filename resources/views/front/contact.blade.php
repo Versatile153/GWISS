@@ -1,11 +1,11 @@
 @php
     /* ============================================================
        CONTACT PAGE: edit every contact detail in this one block.
-       The phone numbers below are placeholders from the old page.
        ============================================================ */
-    $phoneMain = '+234 000 000 0000';        // shown on the page
-    $whatsapp  = '2340000000000';            // digits only, with country code, no plus sign
-    $emailMain = 'info@gwiss.edu.ng';
+    $phoneMain = '+234 803 538 5297';        // shown on the page
+    $phoneAlt  = '+234 703 185 8850';        // second line
+    $whatsapp  = '2348035385297';            // digits only, with country code, no plus sign
+    $emailMain = 'info@godswisdominternationalschools.com';
 
     $addressLines = [
         'Behind UNIZIK Teaching Hospital Permanent Site',
@@ -22,13 +22,13 @@
 
     // Departments: key must match the values your controller validates
     $departments = [
-        'admissions' => ['label' => 'Admissions',    'email' => 'admissions@gwiss.edu.ng', 'phone' => '+234 000 000 0001',
+        'admissions' => ['label' => 'Admissions',    'email' => 'admissions@gwiss.edu.ng', 'phone' => $phoneMain,
                          'about' => 'Applications, entrance exams, enrolment and school tours.'],
-        'fees'       => ['label' => 'Fees and bursary', 'email' => 'bursary@gwiss.edu.ng',  'phone' => '+234 000 000 0002',
+        'fees'       => ['label' => 'Fees and bursary', 'email' => 'bursary@gwiss.edu.ng',  'phone' => $phoneMain,
                          'about' => 'Fee schedules, payment plans, receipts and refunds.'],
-        'academics'  => ['label' => 'Academics',     'email' => 'academics@gwiss.edu.ng',  'phone' => '+234 000 000 0003',
+        'academics'  => ['label' => 'Academics',     'email' => 'academics@gwiss.edu.ng',  'phone' => $phoneMain,
                          'about' => 'Curriculum, timetables, examinations and report cards.'],
-        'boarding'   => ['label' => 'Boarding',      'email' => 'boarding@gwiss.edu.ng',   'phone' => '+234 000 000 0004',
+        'boarding'   => ['label' => 'Boarding',      'email' => 'boarding@gwiss.edu.ng',   'phone' => $phoneMain,
                          'about' => 'House parents, dormitory routines and student welfare.'],
         'general'    => ['label' => 'Something else', 'email' => $emailMain,                'phone' => $phoneMain,
                          'about' => 'Anything that does not fit the other topics.'],
@@ -306,6 +306,11 @@
           <small>Call the office</small>
           <b>{{ $phoneMain }}</b>
         </a>
+        <a class="line" href="tel:{{ $digits($phoneAlt) }}">
+          <svg class="ico"><use href="#ct-phone"/></svg>
+          <small>Second line</small>
+          <b>{{ $phoneAlt }}</b>
+        </a>
         <a class="line" href="https://wa.me/{{ $whatsapp }}" target="_blank" rel="noopener noreferrer">
           <svg class="ico"><use href="#ct-chat"/></svg>
           <small>Message on WhatsApp</small>
@@ -415,7 +420,7 @@
                   <p class="about">{{ $d['about'] }}</p>
                   <dl>
                     <div><dt>Email</dt><dd><a href="mailto:{{ $d['email'] }}">{{ $d['email'] }}</a></dd></div>
-                    <div><dt>Phone</dt><dd><a href="tel:{{ $digits($d['phone']) }}">{{ $d['phone'] }}</a></dd></div>
+                    <div><dt>Phone</dt><dd><a href="tel:{{ $digits($d['phone']) }}">{{ $d['phone'] }}</a><br><a href="tel:{{ $digits($phoneAlt) }}">{{ $phoneAlt }}</a></dd></div>
                     <div><dt>Replies</dt><dd>Within 24 working hours</dd></div>
                   </dl>
                   <p class="panel-note">Prefer a quicker answer? WhatsApp is usually fastest during office hours.</p>

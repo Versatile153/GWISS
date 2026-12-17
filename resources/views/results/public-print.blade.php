@@ -231,7 +231,7 @@
     <div class="school">
       <h1>God's Wisdom International Secondary School</h1>
       <p>Behind UNIZIK Teaching Hospital, Ozubulu, Anambra State</p>
-      <p>Email: info@gwiss.edu.ng <span class="sep">|</span> Phone: +234 000 000 0000</p>
+      <p>Email: info@godswisdominternationalschools.com <span class="sep">|</span> Phone: +234 703 185 8850</p>
     </div>
   </header>
 

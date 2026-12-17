@@ -82,8 +82,8 @@
   },
   "contactPoint": {
     "@type": "ContactPoint",
-    "telephone": "+234-000-000-0000",
-    "email": "info@gwiss.edu.ng",
+    "telephone": "+234-703 185 8850",
+    "email": "info@godswisdominternationalschools.com",
     "contactType": "Admissions",
     "areaServed": "NG",
     "availableLanguage": ["English", "Igbo"]
@@ -729,8 +729,8 @@ html{ scrollbar-color: var(--sb-thumb) var(--sb-track); scrollbar-width: thin; }
 <div class="topbar">
   <div class="container">
     <div class="top-left">
-      <a href="tel:+2340000000000"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.25 1z"/></svg>+234 000 000 0000</a>
-      <a href="mailto:info@gwiss.edu.ng"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5z"/></svg>info@gwiss.edu.ng</a>
+      <a href="tel:+234703 185 8850"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.25 1z"/></svg>+234 703 185 8850</a>
+      <a href="mailto:info@godswisdominternationalschools.com"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5z"/></svg>info@godswisdominternationalschools.com</a>
       <span>Behind UNIZIK Teaching Hospital, Ozubulu</span>
     </div>
     <div class="top-right">
@@ -943,8 +943,8 @@ html{ scrollbar-color: var(--sb-thumb) var(--sb-track); scrollbar-width: thin; }
       <a href="{{ route('portal') }}" class="btn btn-ghost" style="border-color: rgba(201,162,39,.5); color: var(--gold-light);">Sign In to Portal →</a>
     @endauth
     <div class="drawer-contact">
-      <a href="tel:+2340000000000">📞 Call</a>
-      <a href="mailto:info@gwiss.edu.ng">✉️ Email</a>
+      <a href="tel:+ 234703 185 8850">📞 Call</a>
+      <a href="mailto:info@godswisdominternationalschools.com">✉️ Email</a>
     </div>
   </div>
 </aside>
@@ -1003,8 +1003,8 @@ html{ scrollbar-color: var(--sb-thumb) var(--sb-track); scrollbar-width: thin; }
         <h4>Contact</h4>
         <ul>
           <li>Behind UNIZIK Teaching Hospital, Ozubulu, Anambra</li>
-          <li><a href="tel:+2340000000000">+234 000 000 0000</a></li>
-          <li><a href="mailto:info@gwiss.edu.ng">info@gwiss.edu.ng</a></li>
+          <li><a href="tel:+234703 185 8850">+234  703 185 8850</a></li>
+          <li><a href="mailto:info@godswisdominternationalschools.com">info@godswisdominternationalschools.com</a></li>
         </ul>
         <div class="footer-social">
           <a href="https://www.facebook.com/gwiss" target="_blank" rel="noopener" aria-label="Facebook">f</a>
@@ -1034,7 +1034,7 @@ html{ scrollbar-color: var(--sb-thumb) var(--sb-track); scrollbar-width: thin; }
 
 {{-- FABS --}}
 <button class="fab" id="backTop" aria-label="Back to top">↑</button>
-<a class="fab" id="wa" href="https://wa.me/2340000000000" target="_blank" rel="noopener" aria-label="WhatsApp">💬</a>
+<a class="fab" id="wa" href="https://wa.me/234703 185 8850" target="_blank" rel="noopener" aria-label="WhatsApp">💬</a>
 
 {{-- ============================================================
      APP-STYLE QUICK ACTION DOCK (Footer)
